@@ -46,8 +46,7 @@ class SubImageTransition(Transition):
         super().deleteLater()
 
     @abstractmethod
-    def fill_subs(self, size: QSize, progress: float):
-        ...
+    def fill_subs(self, size: QSize, progress: float): ...
 
     def get_filled_subs(self, size: QSize) -> list[SubImage]:
         return [s for s in self.get_subs_flattened(size) if s.filled]
@@ -83,10 +82,14 @@ class SubImageTransition(Transition):
             self.parent().update(self.parent().rect())
 
     def paint(self, painter: QPainter, image: QImage, image_rect: QRectF):
-        self.fill_subs(image.size(), self._progress)
-        for sub in self.get_filled_subs(image.size()):
-            geometry = self.get_sub_geometry(image.size(), sub)
-            painter.drawImage(geometry, image.copy(geometry))
+        if self._progress == self.end_value:
+            super().paint(painter, image, image_rect)
+        else:
+            image_copy = image.copy(image_rect.toRect())
+            self.fill_subs(image_copy.size(), self._progress)
+            for sub in self.get_filled_subs(image_copy.size()):
+                geometry = self.get_sub_geometry(image_copy.size(), sub)
+                painter.drawImage(geometry, image_copy.copy(geometry))
 
     def __diff(self) -> int:
         if self.__subs:
@@ -153,6 +156,7 @@ class SnakeTransition(Transition):
     These are probably not useful since they just look chaotic except at low
     speeds. But the algorithms may come in handy somehow.
     """
+
     min_sub_width: int = 50
     __columns: int | None = None
     __rows: int | None = None
@@ -182,10 +186,10 @@ class SnakeTransition(Transition):
             c = whether subimage should be filled
             d = whether subimage should be mirrored
         """
-        sub_image_map = np.arange(rows * columns, dtype=np.int_).reshape((rows, columns)) # 2-d matrix
-        sub_image_map[1::2] = sub_image_map[1::2][:, ::-1] # reverse odd rows
+        sub_image_map = np.arange(rows * columns, dtype=np.int_).reshape((rows, columns))  # 2-d matrix
+        sub_image_map[1::2] = sub_image_map[1::2][:, ::-1]  # reverse odd rows
         sub_image_map = np.roll(sub_image_map.flatten(), offset, 0).reshape(sub_image_map.shape)
-        sub_image_map[1::2] = sub_image_map[1::2][:, ::-1] # reverse odd rows back
+        sub_image_map[1::2] = sub_image_map[1::2][:, ::-1]  # reverse odd rows back
 
         painter_indices = np.arange(rows * columns, dtype=np.int_)
         sub_filled = self.get_sub_filled(rows, columns, offset)
@@ -217,8 +221,12 @@ class SnakeTransition(Transition):
         for painter_idx, image_idx, filled, mirrored in sub_image_map:
             if filled:
                 translate_by = image_rect.topLeft()
-                painter_geo = self.index_to_geometry(rows, columns, painter_idx, sub_width, sub_height).translated(translate_by)
-                image_geo = self.index_to_geometry(rows, columns, image_idx, sub_width, sub_height).translated(translate_by)
+                painter_geo = self.index_to_geometry(rows, columns, painter_idx, sub_width, sub_height).translated(
+                    translate_by
+                )
+                image_geo = self.index_to_geometry(rows, columns, image_idx, sub_width, sub_height).translated(
+                    translate_by
+                )
                 painter.drawImage(painter_geo, image.copy(image_geo.toRect()).mirrored(bool(mirrored), False))
 
     def progress_to_offset(self, progress: float, rows: int, columns: int):
@@ -236,8 +244,7 @@ class SnakeIn(SnakeTransition):
         return sub_filled.flatten()
 
 
-class SnakeOut(SnakeTransition):
-    ...
+class SnakeOut(SnakeTransition): ...
 
 
 class PixelateTransition(Transition):

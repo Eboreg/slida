@@ -35,6 +35,8 @@ class Transition(QObject):
     started = Signal()
     finished = Signal()
 
+    # parent = ImageScreenWidget, referenced by ImageView.__current_widget or
+    # __next_widget
     def __init__(self, name: str, parent: QGraphicsWidget | None, duration: int):
         super().__init__(parent)
         self.name = name
@@ -47,8 +49,8 @@ class Transition(QObject):
 
         self.animation = self.create_animation(duration)
 
-    @Property(float) # type: ignore
-    def progress(self): # type: ignore
+    @Property(float)  # type: ignore
+    def progress(self):  # type: ignore
         return self._progress
 
     @progress.setter
@@ -62,6 +64,7 @@ class Transition(QObject):
                 self.parent().setVisible(True)
             self.on_progress(normalized)
             if self.property_name:
+                # Set property on ImageScreenWidget
                 self.parent().setProperty(self.property_name, normalized)
 
     def cleanup(self):
@@ -91,8 +94,7 @@ class Transition(QObject):
     def normalize_progress(self, value: float) -> float:
         return value
 
-    def on_animation_finish(self):
-        ...
+    def on_animation_finish(self): ...
 
     def on_animation_group_finish(self):
         self.is_active = False
@@ -102,14 +104,15 @@ class Transition(QObject):
     def on_animation_group_start(self):
         self.is_active = True
 
-    def on_animation_start(self):
-        ...
+    def on_animation_start(self): ...
 
-    def on_progress(self, value: float):
-        ...
+    def on_progress(self, value: float): ...
 
     def paint(self, painter: QPainter, image: QImage, image_rect: QRectF):
-        painter.drawImage(self.parent().rect(), image)
+        # painter.drawImage(self.parent().rect(), image)
+        # painter.drawImage(QPointF(0, 0), image, self.parent().rect())
+        # painter.drawImage(self.parent().rect().topLeft(), image, self.parent().rect())
+        painter.drawImage(self.parent().rect().topLeft(), image, image_rect)
 
     def parent(self) -> QGraphicsWidget:
         parent = super().parent()

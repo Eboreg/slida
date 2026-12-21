@@ -19,17 +19,15 @@ class Config:
     source: str | None
 
     background = BaseConfigField("black", help="For valid values, see: https://doc.qt.io/qt-6/qcolor.html#fromString")
-    interval = IntConfigField(20, help="Auto-advance interval, in seconds", short_name="i")
+    interval = IntConfigField(20, help="Auto-advance interval, in seconds", short_name="i", min_value=1)
     max_file_size = IntConfigField(20_000_000, help="Maximum file size (set to 0 to disable)")
     order = FileOrderConfigField(FileOrder.RANDOM, short_name="o")
-    transition_duration = FloatConfigField(0.3, short_name="td", help="In seconds; 0 = no transitions")
+    transition_duration = FloatConfigField(1, short_name="td", help="In seconds; 0 = no transitions")
     transitions = TransitionConfigField(dict)
     auto = BooleanConfigField(True, help="Enable auto-advance")
     debug = BooleanConfigField(False, help="Output various debug stuff to console")
-    hidden = BooleanConfigField(False, help="Include hidden files and directories")
-    recursive = BooleanConfigField(False, help="Iterate through subdirectories", short_name="R")
     reverse = BooleanConfigField(False, help="Reverse the image order", short_name="r")
-    symlinks = BooleanConfigField(True, help="Follow symlinks")
+    stretch = BooleanConfigField(False, help="Stretch images to fit, and pan them if needed")
     tiling = BooleanConfigField(True, help="Tile images horizontally")
 
     def __init__(self, source: str | None = None):
@@ -50,17 +48,9 @@ class Config:
         return "\n".join(result)
 
     def check(self):
-        if self.interval.value < 1:
-            raise ValueError("Minimum interval is 1 s.")
-        if self.interval.value < self.transition_duration.value:
-            raise ValueError("Interval cannot be less than transition duration.")
-
-    def correct_invalid(self):
-        if self.interval.value < self.transition_duration.value:
-            self.interval.value = self.interval.default
-            self.transition_duration.value = self.transition_duration.default
-        if self.interval.value < 1:
-            self.interval.value = self.interval.default
+        assert self.interval.value >= self.transition_duration.value, (
+            "Interval cannot be less than transition duration."
+        )
 
     def extend_argument_parser(self, parser: argparse.ArgumentParser):
         for field_name, field in self.get_fields().items():

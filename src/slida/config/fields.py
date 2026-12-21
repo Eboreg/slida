@@ -17,6 +17,7 @@ from slida.utils import first_not_null, first_not_null_or_null
 
 
 _T = TypeVar("_T")
+_NumberT = TypeVar("_NumberT", bound=float | int)
 
 
 class TransitionConfig(TypedDict):
@@ -33,6 +34,7 @@ class BaseConfigField(Generic[_T]):
     factory: Callable[[Any], _T] | None = None
     help: str | None = None
     short_name: str | None = None
+    listeners: list[Callable[[_T], None]]
 
     def __init__(
         self,
@@ -43,12 +45,11 @@ class BaseConfigField(Generic[_T]):
         extend_argparse: bool | None = None,
         choices: Iterable[_T] | None = None,
     ):
+        self.listeners = []
         if isinstance(default, Callable):
             self.default = default()
         else:
             self.default = default
-        if value is not None:
-            self.explicit_value = value
         if help is not None:
             self.help = help
         if short_name is not None:
@@ -57,6 +58,8 @@ class BaseConfigField(Generic[_T]):
             self.extend_argparse = extend_argparse
         if choices is not None:
             self.choices = choices
+        if value is not None:
+            self.value = value
 
     def __add__(self, other):
         if isinstance(other, self.__class__):
@@ -72,14 +75,22 @@ class BaseConfigField(Generic[_T]):
 
     @value.setter
     def value(self, v: Any):
-        if self.factory:
-            self.explicit_value = self.factory(v)
-        else:
-            self.explicit_value = v
+        new_value = self.factory(v) if self.factory else v
+        if new_value != self.explicit_value:
+            self.check(new_value)
+            self.explicit_value = new_value
+            for listener in self.listeners:
+                listener(new_value)
 
     @property
     def value_as_string(self) -> str:
         return str(self.value)
+
+    def add_listener(self, listener: Callable[[_T], None]):
+        if listener not in self.listeners:
+            self.listeners.append(listener)
+
+    def check(self, value: _T): ...
 
     def copy(
         self,
@@ -103,11 +114,16 @@ class BaseConfigField(Generic[_T]):
             parser.add_argument(
                 *nonulls([f"--{hyphenated_name}", f"-{self.short_name}" if self.short_name else None]),
                 help=(
-                    (self.help + f" (default: {self.value_as_string})") if self.help
+                    (self.help + f" (default: {self.value_as_string})")
+                    if self.help
                     else f"Default: {self.value_as_string}"
                 ),
                 choices=self.choices,
             )
+
+    def remove_listener(self, listener: Callable[[_T], None]):
+        if listener in self.listeners:
+            self.listeners.remove(listener)
 
 
 class BooleanConfigField(BaseConfigField[bool]):
@@ -151,7 +167,35 @@ class TransitionConfigField(BaseConfigField[TransitionConfig | dict]):
             )
 
 
-class IntConfigField(BaseConfigField[int]):
+class BaseNumberConfigField(BaseConfigField[_NumberT]):
+    min_value: _NumberT | None = None
+    max_value: _NumberT | None = None
+
+    def __init__(
+        self,
+        default: _NumberT | Callable[[], _NumberT],
+        value: _NumberT | None = None,
+        help: str | None = None,
+        short_name: str | None = None,
+        extend_argparse: bool | None = None,
+        choices: Iterable[_NumberT] | None = None,
+        min_value: _NumberT | None = None,
+        max_value: _NumberT | None = None,
+    ):
+        super().__init__(default, value, help, short_name, extend_argparse, choices)
+        if min_value is not None:
+            self.min_value = min_value
+        if max_value is not None:
+            self.max_value = max_value
+
+    def check(self, value: _NumberT):
+        if self.min_value is not None:
+            assert value >= self.min_value, f"{value} is lower than minimum ({self.min_value})"
+        if self.max_value is not None:
+            assert value <= self.max_value, f"{value} exceeds maximum ({self.max_value})"
+
+
+class IntConfigField(BaseNumberConfigField[int]):
     factory = int
 
     @property
@@ -159,7 +203,7 @@ class IntConfigField(BaseConfigField[int]):
         return locale.format_string("%d", self.value, grouping=True)
 
 
-class FloatConfigField(BaseConfigField[float]):
+class FloatConfigField(BaseNumberConfigField[float]):
     factory = float
 
 

@@ -37,7 +37,6 @@ from slida.transitions.various import (
     Grow,
     Noop,
     Shrink,
-    TestIn,
 )
 
 
@@ -66,8 +65,6 @@ TRANSITION_PAIRS: list[type[TransitionPair]] = [
     # transition_pair_factory("test", TestIn, Noop),
 ]
 
-TRANSITION_PAIR_MAP: dict[str, type[TransitionPair]] = {
-    pair.name: pair for pair in TRANSITION_PAIRS
-}
+TRANSITION_PAIR_MAP: dict[str, type[TransitionPair]] = {pair.name: pair for pair in TRANSITION_PAIRS}
 
 __all__ = ["NOOP", "TRANSITION_PAIRS", "TRANSITION_PAIR_MAP", "TransitionPair", "Transition"]

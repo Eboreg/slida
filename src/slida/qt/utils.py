@@ -1,6 +1,19 @@
 from PySide6.QtCore import QRectF, QSize, QSizeF
 
 
+def resize_to_fit(content: QSize | QSizeF, bounds: QSize | QSizeF) -> QSizeF:
+    bounds = bounds.toSizeF() if isinstance(bounds, QSize) else bounds
+    content = content.toSizeF() if isinstance(content, QSize) else content
+    bounds_ratio = bounds.width() / bounds.height() if bounds.height() else 0.0
+    content_ratio = content.width() / content.height() if content.height() else 0.0
+
+    if content_ratio > bounds_ratio:
+        return QSizeF(bounds.width(), bounds.width() / content_ratio if content_ratio else 0.0)
+    elif content_ratio < bounds_ratio:
+        return QSizeF(bounds.height() * content_ratio, bounds.height())
+    return bounds
+
+
 def get_centered_content_rect(bounds: QSize | QSizeF, content: QSize | QSizeF) -> QRectF:
     """Assumes `content` fits inside of `bounds`."""
     top = 0.0

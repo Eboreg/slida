@@ -3,38 +3,56 @@ import os
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QImageReader, QPixmap, QPixmapCache
 
-from slida.config.base import Config
+from slida.debug import add_live_object, remove_live_object
+from slida.v2.mixins import LogMixin
 
 
-class ImageFile:
+class ImageFile(LogMixin):
     path: str
     stat: os.stat_result
+    error: Exception | None = None
     __is_valid: bool | None = None
+    __latest_cache_key: str | None = None
     __size: QSize | None = None
+    __validated: bool = False
 
     def __init__(self, path: str, stat: os.stat_result):
         self.path = path
         self.stat = stat
+        add_live_object(id(self), self.__class__.__name__)
 
     @property
     def is_valid(self) -> bool:
-        self.__validate()
-        assert self.__is_valid is not None
+        try:
+            self.validate()
+        except AssertionError:
+            self.__is_valid = False
+        else:
+            self.__is_valid = True
         return self.__is_valid
 
     @property
-    def qpixmap(self):
+    def qpixmap(self) -> QPixmap:
         pm = QPixmap()
         if not QPixmapCache.find(self.path, pm):
             reader = QImageReader(self.path)
-            reader.setAutoTransform(True)
+            # reader.setAutoTransform(True)
             pm = QPixmap.fromImageReader(reader)
-            QPixmapCache.insert(self.path, pm)
+            if QPixmapCache.insert(self.path, pm):
+                self.log(f"{self.path} inserted into qpixmap cache")
+            else:
+                self.log(f"{self.path} NOT inserted into qpixmap cache. Wonder why?")
         return pm
 
     @property
+    def ratio(self) -> float:
+        size = self.size
+        height = size.height()
+        return size.width() / height if height else 0.0
+
+    @property
     def size(self) -> QSize:
-        self.__validate()
+        assert self.__validated, "You need to run ImageFile.validate() first"
         assert self.__size is not None
         return self.__size
 
@@ -47,14 +65,44 @@ class ImageFile:
     def __repr__(self):
         return f"<ImageFile path={self.path}>"
 
+    def deleteLater(self):
+        remove_live_object(id(self))
+        if self.__latest_cache_key:
+            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache")
+            QPixmapCache.remove(self.__latest_cache_key)
+
+    def get_pixmap(self, size: QSize) -> QPixmap:
+        cache_key = f"{self.path}-{size.width()}x{size.height()}"
+        pm = QPixmap()
+
+        if self.__latest_cache_key and self.__latest_cache_key != cache_key:
+            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache")
+            QPixmapCache.remove(self.__latest_cache_key)
+
+        if not QPixmapCache.find(cache_key, pm):
+            reader = QImageReader(self.path)
+            # reader.setAutoTransform(True)
+            reader.setScaledSize(size)
+            pm = QPixmap.fromImageReader(reader)
+            if QPixmapCache.insert(cache_key, pm):
+                self.log(f"{cache_key} inserted into qpixmap cache")
+            else:
+                self.log(f"{cache_key} NOT inserted into qpixmap cache. Wonder why?")
+
+        self.__latest_cache_key = cache_key
+        return pm
+
     def scaled_width(self, height: float) -> float:
         return self.size.width() * (height / self.size.height())
 
-    def __validate(self):
-        if self.__is_valid is None:
-            if Config.current().debug.value:
-                print(f"ImageFile.validate ({self.path})")
-            pm = self.qpixmap
-            self.__is_valid = not pm.isNull() and pm.height() > 0 and pm.width() > 0
-            if self.__is_valid:
-                self.__size = pm.size()
+    def validate(self):
+        self.__validated = True
+        reader = QImageReader(self.path)
+        assert reader.canRead()
+        # reader.setAutoTransform(True)
+        size = reader.size()
+        # size = reader.effectiveSize()
+        self.log(f"{self.path}: size={reader.size()}, effectiveSize={reader.effectiveSize()}")
+        assert size.height() > 0
+        assert size.width() > 0
+        self.__size = size

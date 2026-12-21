@@ -4,8 +4,7 @@ from typing import TypeVar
 _T = TypeVar("_T")
 
 
-class NoImagesFound(Exception):
-    ...
+class NoImagesFound(Exception): ...
 
 
 def first_not_null(*values: _T | None) -> _T:

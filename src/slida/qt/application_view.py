@@ -3,7 +3,7 @@ import random
 from typing import TYPE_CHECKING
 
 from klaatu_python.utils import coerce_between
-from PySide6.QtCore import QPointF, QProcess, QRectF, QSize, Qt, QTimer, Slot
+from PySide6.QtCore import QPointF, QProcess, QSize, Qt, QTimer, Slot
 from PySide6.QtGui import (
     QContextMenuEvent,
     QKeyEvent,
@@ -67,7 +67,7 @@ class ApplicationView(QGraphicsView):
     __toasts: list[Toast]
     __transition_duration: float
 
-    def __init__(self, path: str | list[str], exclude_paths: list[str] | None = None):
+    def __init__(self, path: str | list[str], exclude_paths: list[str] | None = None, pan: bool = False):
         super().__init__()
 
         config = Config.current()
@@ -78,16 +78,21 @@ class ApplicationView(QGraphicsView):
 
         add_live_object(id(self), self.__class__.__name__)
 
-        self.__image_file_manager = ImageFileManager(path, exclude_paths=exclude_paths)
+        self.__image_file_manager = ImageFileManager(
+            path,
+            exclude_paths=exclude_paths,
+            tiling=config.tiling.value,
+            stretch=config.stretch.value,
+        )
 
         if self.__show_debug_toast:
             self.__debug_toast = self.create_toast(None, True)
 
         self.__help_toast = self.create_toast(None, True)
         self.__help_toast.set_text(
-            "[Space/->] Move forward  |  [Backspace/<-] Move backward  |  [F11] Toggle fullscreen\n" + \
-            "[Esc] Leave fullscreen  |  [?] Toggle help  |  [+] Increase interval  |  [-] Decrease interval\n" + \
-            "[S] Toggle auto-advance"
+            "[Space/->] Move forward  |  [Backspace/<-] Move backward  |  [F11] Toggle fullscreen\n"
+            + "[Esc] Leave fullscreen  |  [?] Toggle help  |  [+] Increase interval  |  [-] Decrease interval\n"
+            + "[S] Toggle auto-advance"
         )
 
         self.__image_view = ImageView(self.__image_file_manager)
@@ -242,22 +247,22 @@ class ApplicationView(QGraphicsView):
                     # transform.translate(self.__drag_tracker.latest_diff.x(), self.__drag_tracker.latest_diff.y())
                     # self.setTransform(transform)
 
-                    size = self.size()
-                    transform = self.viewportTransform()
-                    zoom_factor = transform.m11()
-                    x_offset = transform.m31()
-                    y_offset = transform.m32()
-                    viewport = QRectF()
+                    # size = self.size()
+                    # transform = self.viewportTransform()
+                    # zoom_factor = transform.m11()
+                    # x_offset = transform.m31()
+                    # y_offset = transform.m32()
+                    # viewport = QRectF()
                     if Config.current().debug.value:
                         print("viewporttransform", self.viewportTransform())
                     # pos = self.viewport().pos()
                     # self.viewport().move(pos.x() + 10, pos.y() + 10)
                     # self.translate(self.__drag_tracker.latest_diff.x(), self.__drag_tracker.latest_diff.y())
 
-    def mousePressEvent(self, event: QMouseEvent):
-        super().mousePressEvent(event)
-        QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
-        self.__hide_cursor_timer.start()
+    # def mousePressEvent(self, event: QMouseEvent):
+    #     super().mousePressEvent(event)
+    #     QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
+    #     self.__hide_cursor_timer.start()
 
     def mouseReleaseEvent(self, event: QMouseEvent):
         if Config.current().debug.value:
@@ -397,8 +402,15 @@ class ApplicationView(QGraphicsView):
 
             if Config.current().debug.value:
                 print(
-                    "target_viewport_pos", target_viewport_pos, "target_scene_pos", target_scene_pos,
-                    "delta_viewport_pos", delta_viewport_pos, "target_pos", target_pos, "viewport_center",
+                    "target_viewport_pos",
+                    target_viewport_pos,
+                    "target_scene_pos",
+                    target_scene_pos,
+                    "delta_viewport_pos",
+                    delta_viewport_pos,
+                    "target_pos",
+                    target_pos,
+                    "viewport_center",
                     viewport_center,
                 )
 

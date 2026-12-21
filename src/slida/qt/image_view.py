@@ -60,6 +60,9 @@ class ImageView(QGraphicsView):
             old_current.deleteLater()
             self.__next_widget = None
 
+        # if self.__current_widget:
+        #     self.__current_widget.start_pan(Config.current().interval.value)
+
         self.transition_finished.emit()
         # Forward caching:
         self.__image_file_manager.get_image_screen(screen_idx + 1, self.size().toSizeF())
@@ -91,7 +94,7 @@ class ImageView(QGraphicsView):
         self.__next_widget = ImageScreenWidget(
             image_file_manager=self.__image_file_manager,
             screen_idx=screen_idx,
-            size=self.size().toSizeF(),
+            viewport_size=self.size().toSizeF(),
         )
         self.scene().addItem(self.__next_widget)
 
@@ -107,13 +110,13 @@ class ImageView(QGraphicsView):
 
         if Config.current().debug.value:
             print(
-                f"enter_class={transition_pair.enter_class.__name__}, "
-                f"exit_class={transition_pair.exit_class.__name__}"
+                f"enter_class={transition_pair.enter_class.__name__}, exit_class={transition_pair.exit_class.__name__}"
             )
             if screen_idx % 10 == 0:
                 print_live_objects()
 
         self.__next_widget.set_transition(transition_pair.enter)
+        self.__next_widget.start_pan(Config.current().interval.value)
         if self.__current_widget:
             self.__current_widget.set_transition(transition_pair.exit)
 

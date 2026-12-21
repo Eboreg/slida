@@ -1,0 +1,42 @@
+from PySide6.QtCore import QEasingCurve, Qt
+from PySide6.QtGui import QTransform
+
+from slida.v2.qt.transitions.base import BaseTransition
+
+
+class BaseFlipTransition(BaseTransition):
+    axis: Qt.Axis
+
+    def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
+        match self.role:
+            case "in":
+                return QEasingCurve.Type.OutBack
+            case "out":
+                return QEasingCurve.Type.InSine
+
+    def get_end_value(self) -> float:
+        return 0
+
+    def get_start_value(self) -> float:
+        if (self.role == "out") ^ self.backwards:
+            return 90
+        return -90
+
+    def on_progress(self, progress: float, raw_value: float):
+        size = self.image_container.boundingRect().size()
+        t = QTransform()
+        # 1. Translate so (0, 0) is in the view's center:
+        t.translate(size.width() / 2, size.height() / 2)
+        # 2. Do the transformation:
+        t.rotate(progress, self.axis, 2000.0)
+        # 3. Translate back so stuff renders where it should:
+        t.translate(-size.width() / 2, -size.height() / 2)
+        self.image_container.setTransform(t)
+
+
+class HorizontalFlipTransition(BaseFlipTransition):
+    axis = Qt.Axis.XAxis
+
+
+class VerticalFlipTransition(BaseFlipTransition):
+    axis = Qt.Axis.YAxis

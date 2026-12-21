@@ -1,7 +1,7 @@
 import dataclasses
 import itertools
 import random
-from typing import Generator
+from typing import Iterator
 
 from PySide6.QtCore import QSizeF
 
@@ -22,52 +22,62 @@ class Screen:
 class ImageFileManager:
     __image_files: list[ImageFile]
     __screens: list[Screen]
+    __stretch: bool
+    __tiling: bool
 
-    def __init__(self, path: str | list[str], exclude_paths: list[str] | None = None):
+    def __init__(
+        self,
+        path: str | list[str],
+        exclude_paths: list[str] | None = None,
+        tiling: bool = True,
+        stretch: bool = False,
+    ):
         self.__screens = []
+        self.__stretch = stretch
+        self.__tiling = tiling
         self.__set_path(path, exclude_paths=exclude_paths)
 
     def get_image_screen(self, screen_idx: int, bounds: QSizeF) -> ImageScreen:
         image_screen = ImageScreen(bounds)
 
         for file_idx, image in self.__iter_image_files(screen_idx):
-            new_image_screen = ImageScreen(bounds, *image_screen.images, image)
-            if new_image_screen.area > image_screen.area:
+            new_image_screen = ImageScreen(bounds, self.__stretch, *image_screen.images, image)
+            if new_image_screen.coverage > image_screen.coverage:
                 image_screen = new_image_screen
                 self.__screens[screen_idx].file_indices.append(file_idx)
-            if not image_screen.can_fit_more:
+            if not self.__tiling or not image_screen.can_fit_more:
                 break
 
         if not image_screen.images:
             raise NoImagesFound()
 
         # For caching purposes:
-        image_screen.get_outer_qimage()
+        # image_screen.get_outer_qimage()
 
         return image_screen
 
-    def __align_screen_file_indices(self, new_length: int):
+    def __align_screens(self, new_length: int):
         self.__screens = self.__screens[:new_length]
-        iteration = self.__get_iteration()
+        iteration = self.__get_iteration(new_length)
         while len(self.__screens) < new_length:
             self.__screens.append(Screen(iteration))
 
-    def __get_iteration(self, last_screen_idx: int | None = None) -> int:
-        screens = self.__screens[:last_screen_idx] if last_screen_idx is not None else self.__screens
+    def __get_iteration(self, last_screen_idx: int) -> int:
+        screens = self.__screens[:last_screen_idx]
         return screens[-1].iteration if screens else 0
 
     def __get_iteration_used_file_indices(self, iteration: int, last_screen_idx: int) -> list[int]:
         file_indices = [s.file_indices for s in self.__screens[:last_screen_idx] if s.iteration == iteration]
         return list(itertools.chain(*file_indices))
 
-    def __iter_image_files(self, screen_idx: int) -> "Generator[tuple[int, ImageFile]]":
-        self.__align_screen_file_indices(screen_idx + 1)
+    def __iter_image_files(self, screen_idx: int) -> Iterator[tuple[int, ImageFile]]:
+        self.__align_screens(screen_idx + 1)
         iteration = self.__get_iteration(screen_idx)
         self.__screens[screen_idx] = Screen(iteration)
 
-        for iteration in (iteration, iteration + 1):
-            self.__screens[screen_idx].iteration = iteration
-            used_indices = self.__get_iteration_used_file_indices(iteration, screen_idx)
+        for iter in (iteration, iteration + 1):
+            self.__screens[screen_idx].iteration = iter
+            used_indices = self.__get_iteration_used_file_indices(iter, screen_idx)
 
             for file_idx in range(len(self.__image_files)):
                 if file_idx not in used_indices and self.__image_files[file_idx].is_valid:
@@ -81,7 +91,7 @@ class ImageFileManager:
         file_order = config.order.value
         max_file_size = config.max_file_size.value
 
-        for file_batch in itertools.batched(dir_scanner.scandir(max_size=max_file_size), n=1000):
+        for file_batch in itertools.batched(dir_scanner.scandir(max_size=max_file_size), n=1000, strict=False):
             image_files.extend(file_batch)
             print(f"Indexed {len(image_files)} files ...")
 

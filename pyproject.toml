@@ -1,6 +1,6 @@
 [build-system]
-build-backend = "setuptools.build_meta"
-requires = ["setuptools"]
+requires = ["uv_build>=0.9.7,<0.10.0"]
+build-backend = "uv_build"
 
 [project]
 authors = [
@@ -18,55 +18,52 @@ dependencies = [
     "platformdirs",
     "PySide6",
     "pyyaml",
+    "qtawesome",
 ]
 description = ""
-version = "0.8.0"
+version = "1.0.0a1"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 name = "slida"
 readme = "README.md"
-requires-python = ">=3.10"
-
-[project.optional-dependencies]
-dev = [
-    "flake8",
-    "ipdb",
-    "ipython",
-    "isort",
-]
+requires-python = ">=3.14"
 
 [project.scripts]
-slida = "slida.application:main"
+slida = "slida.v2.qt.application:main"
 
 [project.urls]
 Homepage = "https://github.com/Eboreg/slida"
 Issues = "https://github.com/Eboreg/slida/issues"
 Source = "https://github.com/Eboreg/slida"
 
-[tool.isort]
-combine_as_imports = true
-default_section = "THIRDPARTY"
-include_trailing_comma = true
-line_length = 79
-lines_after_imports = 2
-multi_line_output = 3
-sections = [
-    "FUTURE",
-    "STDLIB",
-    "THIRDPARTY",
-    "FIRSTPARTY",
-    "LOCALFOLDER",
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+exclude = [".venv", ".git", ".mypy_cache", "__pycache__", "build", "node_modules"]
+show-fixes = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E722"]
+
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+combine-as-imports = true
+default-section = "third-party"
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
 ]
-skip = [".venv", "node_modules", "build"]
 
-[tool.mypy]
-check_untyped_defs = true
-files = "."
-follow_imports = "skip"
-ignore_missing_imports = true
-show_error_codes = true
+[tool.ruff.format]
+quote-style = "double"
 
-[tool.pyright]
-exclude = ["**/__pycache__", "build", "**/.*", ".venv"]
-ignore = [".venv"]
-typeCheckingMode = "basic"
+[dependency-groups]
+dev = [
+    "ipdb>=0.13.13",
+    "ipython>=8.38.0",
+    "ruff>=0.17.5",
+]

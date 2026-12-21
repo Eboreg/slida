@@ -12,11 +12,11 @@ from slida.transitions import TRANSITION_PAIRS
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    transition_names = sorted(p.name for p in TRANSITION_PAIRS)
+    parser = argparse.ArgumentParser(epilog=f"Available transitions: {', '.join(transition_names)}")
 
     try:
         Config.set_current(CombinedConfig.read())
-        Config.current().correct_invalid()
     except Exception as e:
         parser.error(str(e))
 
@@ -25,13 +25,13 @@ def main():
     parser.add_argument("--list-transitions", action="store_true", help="List available transitions and exit")
     parser.add_argument("--print-config", action="store_true", help="Also print debug info about the current config")
     parser.add_argument("--version", "-V", action="store_true", help="Display version and quit")
+    parser.add_argument("--pan", action="store_true")
 
     Config.current().extend_argument_parser(parser)
     args = parser.parse_args()
     custom_dirs = [d for d in [Path(p) for p in args.path] if d.is_dir()]
 
     if args.list_transitions:
-        transition_names = sorted(p.name for p in TRANSITION_PAIRS)
         print("Available transitions:")
         for name in transition_names:
             print(f"  {name}")
@@ -60,7 +60,7 @@ def main():
     app.setApplicationName("Slida v" + __version__)
     app.setQuitOnLastWindowClosed(True)
 
-    slida = ApplicationView(args.path, exclude_paths=args.exclude)
+    slida = ApplicationView(args.path, exclude_paths=args.exclude, pan=args.pan)
     slida.show()
 
     sys.exit(app.exec())

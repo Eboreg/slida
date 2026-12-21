@@ -47,7 +47,7 @@ class CombinedConfig(Config):
                 try:
                     config.update(Config.from_file(path))
                 except Exception as e:
-                    warnings.warn(f"Could not read YAML from {path}: {e}")
+                    warnings.warn(f"Could not read YAML from {path}: {e}", stacklevel=2)
 
         if cli_args:
             config.update(Config.from_cli_args(cli_args))

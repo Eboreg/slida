@@ -41,7 +41,7 @@ class FlashIn(Transition):
         self.parent().update(self.parent().rect())
 
     def paint(self, painter: QPainter, image: QImage, image_rect: QRectF):
-        painter.drawImage(self.parent().rect(), image)
+        super().paint(painter, image, image_rect)
 
         if self._progress:
             overlay = QPixmap(self.parent().size().toSize())

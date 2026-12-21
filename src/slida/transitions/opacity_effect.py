@@ -20,8 +20,7 @@ class OpacityEffectTransition(EffectTransition[QGraphicsOpacityEffect]):
     effect_type = QGraphicsOpacityEffect
 
     @abstractmethod
-    def create_brush(self, value: float) -> QGradient:
-        ...
+    def create_brush(self, value: float) -> QGradient: ...
 
     def get_bg_pos(self, progress: float) -> float:
         return progress

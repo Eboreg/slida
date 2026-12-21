@@ -93,12 +93,15 @@ def transition_pair_factory(
     exit_class: type[Transition],
     pair_class: type[_TP] = TransitionPair,
 ) -> type[_TP]:
-    return cast(type[_TP], type(
-        convert_case(name, source=KebabCase, target=PascalCase),
-        (pair_class,),
-        {
-            "name": name,
-            "enter_class": enter_class,
-            "exit_class": exit_class,
-        }
-    ))
+    return cast(
+        type[_TP],
+        type(
+            convert_case(name, source=KebabCase, target=PascalCase),
+            (pair_class,),
+            {
+                "name": name,
+                "enter_class": enter_class,
+                "exit_class": exit_class,
+            },
+        ),
+    )
