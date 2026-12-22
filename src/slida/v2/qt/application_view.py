@@ -1,3 +1,4 @@
+import logging
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QProcess, QRectF, QSize, Qt, QTimer
@@ -43,9 +44,11 @@ class ApplicationView(QMainWindow, LogMixin):
 
         self.__dir_scanner_thread = DirScannerThread(self)
         self.__dir_scanner_thread.finished.connect(self.__on_dir_scanner_finished)
-        self.__dir_scanner_thread.batch_ready.connect(self.__on_dir_scanner_batch_ready)
+        if not self.__controller.config.await_scan():
+            self.__dir_scanner_thread.batch_ready.connect(self.__on_dir_scanner_batch_ready)
         self.__dir_scanner_thread.current_dir.connect(self.__on_dir_scanner_current_dir_change)
         self.__dir_scanner_thread.start()
+        self.log("Started scanning images", level=logging.DEBUG)
 
     def closeEvent(self, event: QCloseEvent):
         self.__dir_scanner_thread.requestInterruption()
@@ -119,7 +122,7 @@ class ApplicationView(QMainWindow, LogMixin):
             self.__controller.manual_advance(-1)
 
     def resizeEvent(self, event: QResizeEvent):
-        self.log(f"resizeEvent, self.size()={self.size()}, layout size={self.layout().geometry()}")
+        self.log(f"resizeEvent, self.size()={self.size()}, layout size={self.layout().geometry()}", level=logging.DEBUG)
         rect = QRectF(QPoint(), self.size())
         self.__controller.scene_rect = rect
         self.__dir_scanner_label.setFixedWidth(rect.toRect().width())
@@ -139,7 +142,7 @@ class ApplicationView(QMainWindow, LogMixin):
     def __on_dir_scanner_batch_ready(self):
         image_files = self.__dir_scanner_thread.pop_image_files()
         self.__controller.append_images(*image_files)
-        self.__controller.shuffle_images()
+        self.__controller.order_images()
         self.__controller.start()
         if not self.__hide_cursor_timer.isActive():
             self.__hide_cursor_timer.start()
@@ -150,7 +153,8 @@ class ApplicationView(QMainWindow, LogMixin):
     def __on_dir_scanner_finished(self):
         self.__dir_scanner_label.hide()
         self.__on_dir_scanner_batch_ready()
-        self.__controller.shuffle_images(force=True)
+        self.__controller.order_images(force=True)
+        self.log("Finished scanning images", level=logging.DEBUG)
         if self.__dir_scanner_thread.images_found == 0:
             self.close()
 

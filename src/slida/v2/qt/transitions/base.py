@@ -7,7 +7,7 @@ from PySide6.QtGui import QGradient
 from PySide6.QtWidgets import QGraphicsEffect, QGraphicsItem, QGraphicsOpacityEffect
 
 from slida.v2.mixins import LogMixin
-from slida.v2.qt.image_container import ImageOverlay
+from slida.v2.qt.image_overlay import ImageOverlay
 from slida.v2.qt.timeline import TimeLine
 
 
@@ -26,10 +26,8 @@ class BaseTransition(TimeLine, LogMixin):
     """
 
     backwards: bool = False
-    duration: int
     image_container: ImageContainer
     progress: float | None = None
-    reverse: bool
     role: TransitionRole
     update_interval: int = 40
 
@@ -41,7 +39,6 @@ class BaseTransition(TimeLine, LogMixin):
         backwards: bool = False,
     ):
         self.role = role
-        self.duration = duration
         self.backwards = backwards
         self.image_container = image_container
 
@@ -59,16 +56,18 @@ class BaseTransition(TimeLine, LogMixin):
         )
         self.setup()
         self.valueChanged.connect(self.on_value_changed)
+        self.finished.connect(self.on_finished)
         self.on_value_changed(0 if self.role == "in" else 1)
 
     def __str__(self) -> str:
         return (
             f"{self.__class__.__name__}(start_value={self.get_start_value()}, end_value={self.get_end_value()}, "
-            f"role={self.role}, backwards={self.backwards}, duration={self.duration}, progress={self.progress})"
+            f"role={self.role}, backwards={self.backwards}, progress={self.progress})"
         )
 
     def deleteLater(self):
         self.valueChanged.disconnect(self.on_value_changed)
+        self.finished.disconnect(self.on_finished)
         super().deleteLater()
 
     def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
@@ -79,6 +78,8 @@ class BaseTransition(TimeLine, LogMixin):
 
     def get_start_value(self) -> float:
         return 0
+
+    def on_finished(self): ...
 
     def on_progress(self, progress: float, raw_value: float): ...
 
@@ -95,58 +96,78 @@ class BaseTransition(TimeLine, LogMixin):
 
 
 class BaseEffectTransition[ET: QGraphicsEffect](BaseTransition):
+    effect: ET | None = None
     effect_type: type[ET]
 
     def create_effect(self) -> ET:
         return self.effect_type()
 
     def get_effect(self) -> ET:
-        effect_owner = self.get_effect_owner()
-        effect = effect_owner.graphicsEffect()
+        if self.effect:
+            return self.effect
 
-        if not isinstance(effect, self.effect_type):
-            effect = self.create_effect()
-            effect_owner.setGraphicsEffect(effect)
+        effect = self.effect = self.create_effect()
+        effect.setEnabled(True)
+        self.get_effect_owner().setGraphicsEffect(effect)
 
         return effect
 
     def get_effect_owner(self) -> QGraphicsItem:
         return self.image_container
 
-    def stop(self) -> None:
-        super().stop()
+    def on_finished(self):
         self.get_effect_owner().setGraphicsEffect(None)  # type: ignore
 
 
-class BaseGradientEffectTransition(BaseEffectTransition[QGraphicsOpacityEffect]):
+class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphicsOpacityEffect]):
     effect_type = QGraphicsOpacityEffect
+    ignore_backwards: bool = False
+    softness: float = 0.1
 
     @abstractmethod
-    def create_brush(self, progress: float) -> QGradient: ...
+    def create_gradient(self) -> BT: ...
+
+    def create_effect(self) -> QGraphicsOpacityEffect:
+        effect = super().create_effect()
+        effect.setOpacity(1)
+        return effect
 
     def get_bg_pos(self, progress: float) -> float:
         return progress
 
+    def get_end_value(self) -> float:
+        if self.backwards and not self.ignore_backwards:
+            return 0
+        return 1
+
+    def get_start_value(self) -> float:
+        if self.backwards and not self.ignore_backwards:
+            return 1
+        return 0
+
     def get_transparent_pos(self, progress: float) -> float:
-        return progress
+        if self.backwards and not self.ignore_backwards:
+            return progress - self.softness
+        return progress + self.softness
 
     def on_progress(self, progress: float, raw_value: float):
         effect = self.get_effect()
-        brush = self.create_brush(progress)
         transparent_pos = coerce_between(self.get_transparent_pos(progress), 0, 1)
         bg_pos = coerce_between(self.get_bg_pos(progress), 0, 1)
 
-        effect.setEnabled(True)
-        effect.setOpacity(1.0)
-        if transparent_pos <= 1.0:
-            brush.setColorAt(transparent_pos, Qt.GlobalColor.transparent)
-        if bg_pos <= 1.0:
-            brush.setColorAt(bg_pos, Qt.GlobalColor.black)
-        effect.setOpacityMask(brush)
+        # black = where shit will show, transparent = where it will not
+        gradient = self.create_gradient()
+        gradient.setColorAt(transparent_pos, Qt.GlobalColor.transparent)
+        gradient.setColorAt(bg_pos, Qt.GlobalColor.black)
+        self.update_gradient(gradient, progress, transparent_pos, bg_pos)
+
+        effect.setOpacityMask(gradient)
 
     def start(self):
         self.image_container.setBrush(Qt.GlobalColor.black)
         super().start()
+
+    def update_gradient(self, gradient: BT, progress: float, transparent_pos: float, bg_pos: float): ...
 
 
 class BaseOverlayTransition(BaseTransition):

@@ -1,16 +1,20 @@
+import logging
 import random
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from PySide6.QtCore import QObject, QRectF, Qt, Signal
 from PySide6.QtGui import QPixmapCache
 from PySide6.QtWidgets import QApplication
 
-from slida.v2.config import Config
 from slida.v2.debug import print_live_objects
 from slida.v2.files.image_file import ImageFile
 from slida.v2.mixins import LogMixin
 from slida.v2.qt.utils import get_ratio, nice_easing_curve
 from slida.v2.qt.variant_animation import VariantAnimation
+
+
+if TYPE_CHECKING:
+    from slida.v2.config import Config
 
 
 class NoImageFoundError(Exception): ...
@@ -22,7 +26,7 @@ class Controller(QObject, LogMixin):
     __current_image_offset: int = 0
     __current_image: ImageFile
     __images: list[ImageFile]
-    __last_shuffled_count: int = 0
+    __last_ordered_count: int = 0
     __reverse_motion: bool = False
     __scene_ratio: float = 0.0
     __scene_rect: QRectF = QRectF()
@@ -77,6 +81,8 @@ class Controller(QObject, LogMixin):
             self.scene_rect_changed.emit(value)
 
     def __init__(self, *args, **kwargs):
+        from slida.v2.config import Config
+
         super().__init__(*args, **kwargs)
         self.__images = []
         self.config = Config.singleton()
@@ -104,25 +110,42 @@ class Controller(QObject, LogMixin):
         QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
         self.show_ui_request.emit(True)
 
-    def shuffle_images(self, force: bool = False):
-        if force or len(self.__images) / 2 >= self.__last_shuffled_count:
+    def order_images(self, force: bool = False):
+        if force or len(self.__images) / 2 >= self.__last_ordered_count:
+            order = self.config.order()
+            reverse = self.config.reverse()
             idx = self.__current_image_idx
             images = self.__images[idx + 1 :]
-            self.log(f"shuffling {len(images)} images")
-            random.shuffle(images)
+            self.log(f"ordering {len(images)} images by: {order}", level=logging.DEBUG)
+
+            match order:
+                case "created":
+                    images = sorted(images, key=lambda i: i.stat.st_ctime, reverse=reverse)
+                case "modified":
+                    images = sorted(images, key=lambda i: i.stat.st_mtime, reverse=reverse)
+                case "name":
+                    images = sorted(images, key=lambda i: i.path.lower(), reverse=reverse)
+                case "random":
+                    random.shuffle(images)
+                case "size":
+                    images = sorted(images, key=lambda i: i.stat.st_size, reverse=reverse)
+
             self.__images[idx + 1 :] = images
-            self.__last_shuffled_count = len(self.__images)
+            self.__last_ordered_count = len(self.__images)
 
     def start(self):
         if self.__started:
             return
 
         self.__started = True
-        self.log(f"using paths: {self.config.include_paths()}, excluding paths: {self.config.exclude_paths()}")
-        self.log(f"aspect_ratio_style: {self.config.aspect_ratio_style()}")
+        self.log(
+            f"using paths: {self.config.include()}, excluding paths: {self.config.exclude()}",
+            level=logging.DEBUG,
+        )
+        self.log(f"aspect_ratio_style: {self.config.aspect_ratio_style()}", level=logging.DEBUG)
 
         if len(self.__images) == 0:
-            self.log("No images found.")
+            self.log("No images found.", level=logging.WARNING)
         else:
             self.__advance(0)
             self.advance_animation.start()
@@ -146,7 +169,8 @@ class Controller(QObject, LogMixin):
     def __advance(self, current_loop: int):
         previous_image_idx = self.__current_image_idx
         backwards = (current_loop + self.__current_image_offset) < previous_image_idx
-        if current_loop % 10 == 0:
+
+        if current_loop % 10 == 0 and self.config.log_level_int <= logging.DEBUG:
             print_live_objects()
 
         try:
@@ -156,9 +180,9 @@ class Controller(QObject, LogMixin):
                 backwards,
             )
         except NoImageFoundError:
-            self.log("NoImageFoundError")
+            self.log("NoImageFoundError", level=logging.WARNING)
         else:
-            if self.config.alternating_motion():
+            if self.config.alternating():
                 self.__reverse_motion = not self.__reverse_motion
             self.current_image_changed.emit(self.__current_image, previous_image_idx)
 
@@ -179,7 +203,7 @@ class Controller(QObject, LogMixin):
             try:
                 image.validate()
             except AssertionError as e:
-                self.log(str(e))
+                self.log(f"Validation error for {image.path}: {e}", level=logging.ERROR)
             else:
                 image_ratio = get_ratio(image.size)
                 if aspect_ratio_style == "portrait":

@@ -163,12 +163,12 @@ class DirScannerThread(QThread, LogMixin):
         self.__image_files = []
 
         config = Config.singleton()
-        self.__root_paths = config.include_paths()
+        self.__root_paths = config.include()
         self.__recursive = config.recursive()
         self.__hidden = config.hidden()
         self.__symlinks = config.symlinks()
 
-        for exclude in config.exclude_paths():
+        for exclude in config.exclude():
             exclude = os.path.abspath(exclude)
             self.__exclude_paths.add(exclude)
             if os.path.islink(exclude):

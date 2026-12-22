@@ -21,7 +21,7 @@ dependencies = [
     "qtawesome",
 ]
 description = ""
-version = "1.0.0a1"
+version = "1.0.0a2"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 name = "slida"

@@ -1,0 +1,24 @@
+# Sample config file with all (?) available settings. Edit, rename to
+# slida.yaml, and place in current working dir or directly under ~/.config/
+# (or whatever the equivalent is in your OS).
+alernating_motion: true
+animation_style: variable
+aspect_ratio_style: respect-frame
+portrait: true # will be ignored since aspect_ratio_style is also set!
+exclude:
+  - /dont/show/this/dir
+hidden: false
+include:
+  - /do/show/this/dir
+  - /and/this/too
+interval: 10000
+log-level: debug
+max_zoom: 1.5
+recursive: true
+symlinks: true
+transition_duration: 300
+transitions:
+  - spin
+  - squares
+  - vflip
+  - hflip

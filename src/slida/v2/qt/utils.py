@@ -11,9 +11,7 @@ def in_back_delayed_curve(delay: float = 0.25, overshoot: float = 1.7):
     def easing(progress: float):
         s = overshoot
         t = max(0, progress * (1 + delay) - delay)
-        result = (s + 1) * pow(t, 3) - s * pow(t, 2)
-        print(f"easing, progress={progress}, t={t}, result={result}")
-        return result
+        return (s + 1) * pow(t, 3) - s * pow(t, 2)
 
     curve = QEasingCurve()
     curve.setCustomType(easing)

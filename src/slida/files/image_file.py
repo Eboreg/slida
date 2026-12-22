@@ -1,3 +1,4 @@
+import logging
 import os
 
 from PySide6.QtCore import QSize
@@ -39,9 +40,9 @@ class ImageFile(LogMixin):
             # reader.setAutoTransform(True)
             pm = QPixmap.fromImageReader(reader)
             if QPixmapCache.insert(self.path, pm):
-                self.log(f"{self.path} inserted into qpixmap cache")
+                self.log(f"{self.path} inserted into qpixmap cache", level=logging.DEBUG)
             else:
-                self.log(f"{self.path} NOT inserted into qpixmap cache. Wonder why?")
+                self.log(f"{self.path} NOT inserted into qpixmap cache. Wonder why?", level=logging.WARNING)
         return pm
 
     @property
@@ -68,7 +69,7 @@ class ImageFile(LogMixin):
     def deleteLater(self):
         remove_live_object(id(self))
         if self.__latest_cache_key:
-            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache")
+            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache", level=logging.DEBUG)
             QPixmapCache.remove(self.__latest_cache_key)
 
     def get_pixmap(self, size: QSize) -> QPixmap:
@@ -76,7 +77,7 @@ class ImageFile(LogMixin):
         pm = QPixmap()
 
         if self.__latest_cache_key and self.__latest_cache_key != cache_key:
-            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache")
+            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache", level=logging.DEBUG)
             QPixmapCache.remove(self.__latest_cache_key)
 
         if not QPixmapCache.find(cache_key, pm):
@@ -87,7 +88,7 @@ class ImageFile(LogMixin):
             if QPixmapCache.insert(cache_key, pm):
                 self.log(f"{cache_key} inserted into qpixmap cache")
             else:
-                self.log(f"{cache_key} NOT inserted into qpixmap cache. Wonder why?")
+                self.log(f"{cache_key} NOT inserted into qpixmap cache. Wonder why?", level=logging.WARNING)
 
         self.__latest_cache_key = cache_key
         return pm
@@ -102,7 +103,7 @@ class ImageFile(LogMixin):
         # reader.setAutoTransform(True)
         size = reader.size()
         # size = reader.effectiveSize()
-        self.log(f"{self.path}: size={reader.size()}, effectiveSize={reader.effectiveSize()}")
+        self.log(f"{self.path}: size={reader.size()}, effectiveSize={reader.effectiveSize()}", level=logging.DEBUG)
         assert size.height() > 0
         assert size.width() > 0
         self.__size = size

@@ -4,10 +4,10 @@ It's a QT slideshow application written in Python. It only does image slideshows
 
 Some nice (?) features:
 
-* By default, it will try to optimize the screen area usage by tiling multiple images horizontally, because why waste all that precious real estate on thick black bars? (Example below)
-* A bunch of cool transitions
-
-![Screenshot_20250628_092430](https://github.com/user-attachments/assets/81663353-2cca-43a1-9162-649b42b47c8c)
+* Can optionally only show images that suit the window's aspect ratio
+* Can zoom & pan around the images in what is apparently considered a Ken Burns-esque manner
+* Can follow symlinks and recurse into subdirectories
+* A bunch of kool transitions
 
 ## Installation
 
@@ -17,140 +17,64 @@ Some nice (?) features:
 
 ```shell
 $ slida --help
-usage: slida [-h] [--exclude [EXCLUDE ...]] [--list-transitions] [--print-config] [--version] [--auto | --no-auto] [--background BACKGROUND] [--debug | --no-debug] [--hidden | --no-hidden] [--interval INTERVAL] [--max-file-size MAX_FILE_SIZE]
-             [--order {name,created,modified,random,size}] [--recursive | --no-recursive] [--reverse | --no-reverse] [--symlinks | --no-symlinks] [--tiling | --no-tiling] [--transition-duration TRANSITION_DURATION] [--transition TRANSITIONS]
-             [--exclude-transition EXCLUDE_TRANSITIONS]
-             [path ...]
-
-positional arguments:
-  path
+usage: slida [-h] [--config CONFIG] [--interval INTERVAL] [--log-level {critical,fatal,error,warn,warning,info,debug}] [--alternating | --no-alternating] [--animation {pan,zoom,variable}] [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION] [--transitions [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide} ...]] [--landscape | --portrait | --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]] [--hidden | --no-hidden] [--order {name,created,modified,random,size}] [--recursive | --no-recursive] [--reverse | --no-reverse] [--symlinks | --no-symlinks] [include ...]
 
 options:
   -h, --help            show this help message and exit
-  --exclude [EXCLUDE ...]
-                        Files or directories to explicitly exclude from the slideshow
-  --list-transitions    List available transitions and exit
-  --print-config        Also print debug info about the current config
-  --version, -V         Display version and quit
-  --auto                Enable auto-advance (default)
-  --no-auto             Negates --auto
-  --background BACKGROUND
-                        For valid values, see: https://doc.qt.io/qt-6/qcolor.html#fromString (default: black)
-  --debug               Output various debug stuff to console (default)
-  --no-debug            Negates --debug
-  --hidden              Include hidden files and directories
-  --no-hidden           Negates --hidden (default)
+  --config, -c CONFIG   path to config YAML file (will ignore the default ones)
   --interval, -i INTERVAL
-                        Auto-advance interval, in seconds (default: 20)
-  --max-file-size MAX_FILE_SIZE
-                        Maximum file size (set to 0 to disable) (default: 20000000)
-  --order, -o {name,created,modified,random,size}
-                        Default: random
-  --recursive, -R       Iterate through subdirectories (default)
-  --no-recursive        Negates --recursive
-  --reverse, -r         Reverse the image order
-  --no-reverse          Negates --reverse (default)
-  --symlinks            Follow symlinks (default)
-  --no-symlinks         Negates --symlinks
-  --tiling              Tile images horizontally (default)
-  --no-tiling           Negates --tiling
+                        in milliseconds (default: 10000)
+  --log-level, -ll {critical,fatal,error,warn,warning,info,debug}
+                        default: info
+
+Animations/transitions:
+  --alternating, --no-alternating
+                        alternating zoom/pan direction (default: True)
+  --animation, -a {pan,zoom,variable}
+                        default: variable
+  --max-zoom MAX_ZOOM   default: 2.0
   --transition-duration, -td TRANSITION_DURATION
-                        In seconds; 0 = no transitions (default: 0.7)
-  --transition, -t TRANSITIONS
-                        Transition to use. Repeat the argument for multiple transitions. Default: use them all
-  --exclude-transition, -et EXCLUDE_TRANSITIONS
-                        Transition NOT to use. Repeat the argument for multiple transitions
+                        in milliseconds (default: 1000)
+  --transitions, -t [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide} ...]
+                        default: ['blinds', 'blur', 'clockface', 'dbar', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'plode', 'radial', 'size', 'spin', 'squares', 'vbar', 'vdoor', 'vflip', 'vslide']
+
+Aspect ratio:
+  --landscape, -l       only landscape-shaped images
+  --portrait, -p        only portrait-shaped images
+  --respect-frame, -r   only aspect ratios conforming to the current window
+
+Files:
+  --await-scan, --no-await-scan
+                        don't start slideshow until all files have been scanned (default: False)
+  --exclude, -e [EXCLUDE ...]
+                        default: []
+  --hidden, --no-hidden
+                        include hidden files and directories (default: False)
+  include
+  --order, -o {name,created,modified,random,size}
+                        default: random
+  --recursive, --no-recursive
+                        go into subdirectories (default: True)
+  --reverse, --no-reverse
+                        reverse order (default: False)
+  --symlinks, --no-symlinks
+                        include symlinked files & directories (default: True)
 ```
-
-`--transition` and `--exclude-transition` govern which effects will be used for transitioning between images. The full list of transitions is available in `slida.transitions.TRANSITION_PAIRS`. Explicit exclusion overrides explicit inclusion. However, there is one special case: `--transition all` on the command line overrides all other transition settings and simply includes all of them.
-
-Press `?` in the GUI for keyboard mapping info.
-
-### --exclude quirks
-
-The `--exclude` argument will maybe not work as expected when there are symlinks involved. Let's say we do this:
-
-```shell
-$ slida /included --exclude /excluded
-```
-
-If, now:
-
-* `/excluded` is a symlink, pointing to `/included` or one of its descendants: it **will work**.
-* `/excluded` is a concrete file or directory and `/included` is a symlink pointing to it or one of its descendants: it **will work**.
-* `/excluded` is a concrete directory, containing symlinks to `/included` or one of its descendants: it **will NOT work**.
-
-The reason for this is that if we were to check for and expand symlinks for every file and directory in `/included`, it would slow the file indexing down unacceptably.
 
 ## Configuration files
 
-A file called `slida.yaml` will be looked for in the following locations, in order of priority:
+A config YAML file will be looked for in the following locations, in order of priority:
 
-1. Any directory included as `path` on the command line
-2. Current working directory
-3. `slida` subdirectory of user's config directory (e.g. `~/.config/slida/` on Linux)
+1. Path indicated by `--config` (will cause the rest of the list to be ignored if found)
+2. `slida.yaml` in the current working directory
+3. `slida.yaml` in the user's config directory (e.g. `~/.config/slida/` on Linux)
 
 If multiple config files are found, they will be merged so that arguments in a higher priority file will overwrite those in lower priority files.
 
-All command line arguments in their long versions (OK, except `path`, `help`, `list-transitions`, and `print-config`) can be used in these files. However, the syntax for transition settings is a little different; instead of two separate settings, it's one `transitions` object with the optional string arrays `include` and `exclude` (see example below).
+All command line arguments in their long versions (OK, except `config` and `help`) can be used in these files, with either hyphens or underscores. But since `landscape`, `portrait`, and `respect-frame` are mutually exclusive booleans, it probably makes more sense to set `aspect_ratio_style` to one of those as a string instead.
 
-To see exactly how the CLI arguments and config files are parsed, and how the resultant configuration looks, just add `--print-config`:
+A sample config file is included as `slida.sample.yaml`.
 
-```shell
-$ slida --no-auto -td 3 --transition top-left-squares --transition top-squares --print-config
-CombinedConfig(FINAL)
-  auto: False
-  background: black
-  debug: True
-  hidden: False
-  interval: 20
-  max-file-size: 20000000
-  order: random
-  recursive: True
-  reverse: False
-  symlinks: True
-  tiling: True
-  transition-duration: 3.0
-  transitions: {'include': ['top-left-squares', 'top-squares']}
-= Config(DEFAULT)
-    auto: True
-    background: black
-    debug: False
-    hidden: False
-    interval: 20
-    max-file-size: 20000000
-    order: random
-    recursive: False
-    reverse: False
-    symlinks: True
-    tiling: True
-    transition-duration: 0.3
-    transitions: {}
-+ Config(/home/klaatu/.config/slida/slida.yaml)
-    debug: True
-    recursive: True
-+ Config(CLI)
-    auto: False
-    transition-duration: 3.0
-    transitions: {'include': ['top-left-squares', 'top-squares']}
-```
+## A note about ordering
 
-### Example config file
-
-```yaml
-recursive: true
-transition-duration: 0.2
-order: name
-transitions:
-  include:
-    - clockface
-    - top-left-squares
-    - flip-x
-    - radial
-  exclude:
-    - slide-down
-    - slide-right
-    - slide-up
-    - slide-left
-```
-(Obviously it makes no sense to both include and exclude transitions, but this is an example.)
+To minimize startup time, Slida will scan image files in batches, and start the slideshow as soon as the first batch (which may be max 100 images) is ready. However, this means that if there are more than 100 images, the `--order` setting will not work as expected until all of them have been have been scanned (scanning ~30.000 images takes a little over 5 seconds on my Thinkpad T470s). If this is a total dealbreaker, the `--await-scan` setting is your friend.

@@ -1,7 +1,9 @@
+from .bar import DiagonalBarTransition, HorizontalBarTransition, VerticalBarTransition
 from .base import BaseTransition, HideTransition, NoopTransition
 from .blinds import BlindsTransition
 from .blur import BlurTransition
 from .clockface import ClockfaceTransition
+from .door import HorizontalDoorTransition, VerticalDoorTransition
 from .fade import FadeTransition
 from .flash import FlashTransition
 from .flip import HorizontalFlipTransition, VerticalFlipTransition
@@ -9,6 +11,7 @@ from .plode import PlodeTransition
 from .radial import RadialTransition
 from .size import SizeTransition
 from .slide import HorizontalSlideTransition, VerticalSlideTransition
+from .spin import SpinTransition
 from .squares import RandomSquaresTransition
 
 
@@ -17,9 +20,12 @@ __all__ = [
     "BlindsTransition",
     "BlurTransition",
     "ClockfaceTransition",
+    "DiagonalBarTransition",
     "FadeTransition",
     "FlashTransition",
     "HideTransition",
+    "HorizontalBarTransition",
+    "HorizontalDoorTransition",
     "HorizontalFlipTransition",
     "HorizontalSlideTransition",
     "NoopTransition",
@@ -27,6 +33,9 @@ __all__ = [
     "RadialTransition",
     "RandomSquaresTransition",
     "SizeTransition",
+    "SpinTransition",
+    "VerticalBarTransition",
+    "VerticalDoorTransition",
     "VerticalFlipTransition",
     "VerticalSlideTransition",
 ]

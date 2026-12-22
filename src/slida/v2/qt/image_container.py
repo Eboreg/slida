@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGraphicsRectItem
 
 from slida.v2.controller import Controller
@@ -10,16 +11,8 @@ from slida.v2.qt.image_item import ImageItem
 
 if TYPE_CHECKING:
     from PySide6.QtCore import QRectF
-    from PySide6.QtWidgets import QGraphicsItem
 
     from slida.v2.files.image_file import ImageFile
-
-
-class ImageOverlay(QGraphicsRectItem, LogMixin):
-    def __init__(self, parent: QGraphicsItem):
-        controller = Controller.singleton()
-        super().__init__(controller.scene_rect, parent=parent)
-        controller.scene_rect_changed.connect(self.setRect)
 
 
 class ImageContainer(QGraphicsRectItem, LogMixin):
@@ -36,6 +29,7 @@ class ImageContainer(QGraphicsRectItem, LogMixin):
 
         super().__init__(self.scene_rect)
         self.setZValue(10)
+        self.setPen(Qt.PenStyle.NoPen)
 
         self.image_item = ImageItem(parent=self, image_file=image_file)
 

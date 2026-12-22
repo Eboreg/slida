@@ -1,17 +1,24 @@
+import logging
 import time
-
-from slida.v2.config import Config
 
 
 START_TIME = time.time()
 
 
 class LogMixin:
-    def log(self, message: str, caller: str | None = None, level: int = 50):
-        config = Config.singleton()
+    def log(self, message: str, caller: str | None = None, level: str | int = logging.INFO):
+        from slida.v2.config import Config
 
-        if config.logging() and level >= config.log_level():
-            messages = [f"[{self.__class__.__name__}({id(self)}) ({(time.time() - START_TIME):.16f})]", message]
-            if caller:
-                messages.append(f"[caller: {caller}]")
-            print(" ".join(messages))
+        if isinstance(level, str):
+            level = logging.getLevelNamesMapping()[level.upper()]
+
+        if level >= Config.singleton().log_level_int:
+            level_str = logging._levelToName[level][0] if level in logging._levelToName else str(level)
+            messages = [
+                f"[{level_str}]",
+                f"[{self.__class__.__name__}({id(self)})]",
+                f"[{(time.time() - START_TIME):.16f}]",
+                message,
+                f"[caller: {caller}]" if caller else None,
+            ]
+            print(" ".join(m for m in messages if m))

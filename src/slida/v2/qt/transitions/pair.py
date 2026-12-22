@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING, ClassVar
 
 from PySide6.QtCore import QObject
 
-from slida.v2.config import Config
 from slida.v2.debug import add_live_object, remove_live_object
 from slida.v2.mixins import LogMixin
 from slida.v2.qt.transitions import (
@@ -11,9 +10,12 @@ from slida.v2.qt.transitions import (
     BlindsTransition,
     BlurTransition,
     ClockfaceTransition,
+    DiagonalBarTransition,
     FadeTransition,
     FlashTransition,
     HideTransition,
+    HorizontalBarTransition,
+    HorizontalDoorTransition,
     HorizontalFlipTransition,
     HorizontalSlideTransition,
     NoopTransition,
@@ -21,6 +23,9 @@ from slida.v2.qt.transitions import (
     RadialTransition,
     RandomSquaresTransition,
     SizeTransition,
+    SpinTransition,
+    VerticalBarTransition,
+    VerticalDoorTransition,
     VerticalFlipTransition,
     VerticalSlideTransition,
 )
@@ -31,11 +36,13 @@ if TYPE_CHECKING:
 
 
 class BaseTransitionPair(LogMixin, QObject):
+    name: ClassVar[str]
+    transition_in_class: ClassVar[type[BaseTransition]]
+    transition_out_class: ClassVar[type[BaseTransition]]
+
     backwards: bool = False
     image_container_in: ImageContainer
     image_container_out: ImageContainer | None
-    name: ClassVar[str]
-    transition_class: ClassVar[type[BaseTransition] | tuple[type[BaseTransition], type[BaseTransition]]]
     transition_in: BaseTransition
     transition_out: BaseTransition | None
 
@@ -52,12 +59,7 @@ class BaseTransitionPair(LogMixin, QObject):
         duration = self.get_duration()
         self.backwards = backwards
 
-        if isinstance(self.transition_class, tuple):
-            transition_in_class, transition_out_class = self.transition_class
-        else:
-            transition_in_class = transition_out_class = self.transition_class
-
-        self.transition_in = transition_in_class(
+        self.transition_in = self.transition_in_class(
             image_container=image_container_in,
             duration=duration,
             backwards=self.backwards,
@@ -65,7 +67,7 @@ class BaseTransitionPair(LogMixin, QObject):
         self.transition_in.finished.connect(self.on_transition_in_finish)
 
         if image_container_out:
-            self.transition_out = transition_out_class(
+            self.transition_out = self.transition_out_class(
                 image_container=image_container_out,
                 duration=duration,
                 backwards=self.backwards,
@@ -100,6 +102,8 @@ class BaseTransitionPair(LogMixin, QObject):
         super().deleteLater()
 
     def get_duration(self) -> int:
+        from slida.v2.config import Config
+
         return Config.singleton().transition_duration()
 
     def on_transition_in_finish(self):
@@ -110,7 +114,8 @@ class BaseTransitionPair(LogMixin, QObject):
         if self.transition_out and self.transition_out.is_valid:
             self.transition_out.finished.disconnect(self.on_transition_out_finish)
         if self.image_container_out:
-            self.image_container_out.image_item.timeline.stop()
+            if self.image_container_out.image_item.timeline:
+                self.image_container_out.image_item.timeline.stop()
             self.image_container_out.setVisible(False)
 
     def set_backwards(self, value: bool):
@@ -148,86 +153,55 @@ class SequentialTransitionPair(BaseTransitionPair):
             self.transition_in.start()
 
 
-class HorizontalFlipTransitionPair(SequentialTransitionPair):
-    name = "hflip"
-    transition_class = HorizontalFlipTransition
+def construct_pair(
+    base: type[BaseTransitionPair],
+    name: str,
+    ttype_in: type[BaseTransition],
+    ttype_out: type[BaseTransition],
+) -> type[BaseTransitionPair]:
+    return type(
+        ttype_in.__name__ + "Pair",
+        (base,),
+        {"name": name, "transition_in_class": ttype_in, "transition_out_class": ttype_out},
+    )
 
 
-class VerticalFlipTransitionPair(SequentialTransitionPair):
-    name = "vflip"
-    transition_class = VerticalFlipTransition
+def construct_parallel_pair(name: str, ttype_in: type[BaseTransition], ttype_out: type[BaseTransition] | None = None):
+    return construct_pair(ParallelTransitionPair, name, ttype_in, ttype_out or ttype_in)
 
 
-class FadeTransitionPair(ParallelTransitionPair):
-    name = "fade"
-    transition_class = FadeTransition
+def construct_sequential_pair(name: str, ttype: type[BaseTransition]):
+    return construct_pair(SequentialTransitionPair, name, ttype, ttype)
 
 
-class BlurTransitionPair(ParallelTransitionPair):
-    name = "blur"
-    transition_class = BlurTransition
+TRANSITION_PAIR_CLASSES: set[type[BaseTransitionPair]] = set()
 
+for args in [
+    ("fade", FadeTransition),
+    ("blur", BlurTransition),
+    ("hslide", HorizontalSlideTransition),
+    ("vslide", VerticalSlideTransition),
+    ("blinds", BlindsTransition, NoopTransition),
+    ("clockface", ClockfaceTransition, NoopTransition),
+    ("radial", RadialTransition, NoopTransition),
+    ("flash", FlashTransition, HideTransition),
+    ("squares", RandomSquaresTransition, NoopTransition),
+    ("spin", SpinTransition, NoopTransition),
+    ("hbar", HorizontalBarTransition, NoopTransition),
+    ("vbar", VerticalBarTransition, NoopTransition),
+    ("dbar", DiagonalBarTransition, NoopTransition),
+    ("hdoor", HorizontalDoorTransition, NoopTransition),
+    ("vdoor", VerticalDoorTransition, NoopTransition),
+]:
+    TRANSITION_PAIR_CLASSES.add(construct_parallel_pair(*args))
 
-class HorizontalSlideTransitionPair(ParallelTransitionPair):
-    name = "hslide"
-    transition_class = HorizontalSlideTransition
-
-
-class VerticalSlideTransitionPair(ParallelTransitionPair):
-    name = "vslide"
-    transition_class = VerticalSlideTransition
-
-
-class PlodeTransitionPair(SequentialTransitionPair):
-    name = "plode"
-    transition_class = PlodeTransition
-
-
-class BlindsTransitionPair(ParallelTransitionPair):
-    name = "blinds"
-    transition_class = (BlindsTransition, NoopTransition)
-
-
-class ClockfaceTransitionPair(ParallelTransitionPair):
-    name = "clockface"
-    transition_class = (ClockfaceTransition, NoopTransition)
-
-
-class RadialTransitionPair(ParallelTransitionPair):
-    name = "radial"
-    transition_class = (RadialTransition, NoopTransition)
-
-
-class SizeTransitionPair(SequentialTransitionPair):
-    name = "size"
-    transition_class = SizeTransition
-
-
-class FlashTransitionPair(ParallelTransitionPair):
-    name = "flash"
-    transition_class = (FlashTransition, HideTransition)
-
-
-class RandomSquaresTransitionPair(ParallelTransitionPair):
-    name = "random-squares"
-    transition_class = (RandomSquaresTransition, NoopTransition)
-
-
-TRANSITION_PAIR_CLASSES: list[type[BaseTransitionPair]] = [
-    BlindsTransitionPair,
-    BlurTransitionPair,
-    ClockfaceTransitionPair,
-    FadeTransitionPair,
-    FlashTransitionPair,
-    HorizontalFlipTransitionPair,
-    HorizontalSlideTransitionPair,
-    PlodeTransitionPair,
-    RadialTransitionPair,
-    RandomSquaresTransitionPair,
-    SizeTransitionPair,
-    VerticalFlipTransitionPair,
-    VerticalSlideTransitionPair,
-]
+for args in [
+    ("hflip", HorizontalFlipTransition),
+    ("vflip", VerticalFlipTransition),
+    ("plode", PlodeTransition),
+    ("size", SizeTransition),
+]:
+    TRANSITION_PAIR_CLASSES.add(construct_sequential_pair(*args))
 
 for pair in TRANSITION_PAIR_CLASSES:
     assert len([p for p in TRANSITION_PAIR_CLASSES if p.name == pair.name]) == 1, (
@@ -235,7 +209,13 @@ for pair in TRANSITION_PAIR_CLASSES:
     )
 
 
-def get_random_transition_pair_class() -> type[BaseTransitionPair]:
-    # return RandomSquaresTransitionPair
-    # return random.choice([BlindsTransitionPair, HorizontalSlideTransitionPair])
-    return random.choice(TRANSITION_PAIR_CLASSES)
+def get_random_transition_pair_class(names: list[str] | None = None) -> type[BaseTransitionPair]:
+    classes = []
+    if names:
+        classes = [p for p in TRANSITION_PAIR_CLASSES if p.name in names]
+    return random.choice(classes or list(TRANSITION_PAIR_CLASSES))
+
+
+def get_transition_pair_names() -> list[str]:
+    names = [p.name for p in TRANSITION_PAIR_CLASSES]
+    return sorted(names)

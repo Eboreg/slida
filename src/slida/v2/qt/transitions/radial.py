@@ -8,20 +8,18 @@ from slida.v2.qt.transitions.base import BaseGradientEffectTransition
 
 class RadialTransition(BaseGradientEffectTransition):
     offset: tuple[float, float]
+    softness = 0.05
 
     def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
         return QEasingCurve.Type.OutCirc
 
-    def get_transparent_pos(self, progress: float) -> float:
-        return progress + 0.01
-
-    def create_brush(self, progress: float) -> QGradient:
+    def create_gradient(self) -> QGradient:
         rect = self.image_container.boundingRect()
         center = QPointF(rect.width() * self.offset[0], rect.height() * self.offset[1])
-        brush = QRadialGradient(center, 25)
-        brush.setSpread(QGradient.Spread.ReflectSpread)
+        gradient = QRadialGradient(center, 50)
+        gradient.setSpread(QGradient.Spread.RepeatSpread)
 
-        return brush
+        return gradient
 
     def setup(self):
         self.offset = random.random(), random.random()

@@ -1,16 +1,16 @@
 import inspect
 from collections.abc import Callable
-from typing import Any, Self
+from typing import Any, Self, cast
 
 
-_NOT_SET = object()
+_NOT_SET_TYPE = type("sentinel", (object,), {"__str__": lambda _: "_NOT_SET"})
+_NOT_SET = _NOT_SET_TYPE()
 
 type MaybeReactive[T] = Reactive[T] | T
 type MaybeReactiveOrGetter[T] = Callable[[], T] | MaybeReactive[T]
-type Watcher[T] = Callable[[], Any] | Callable[[T], Any] | Callable[[T, T | _NOT_SET], Any]
+type Watcher[T] = Callable[[], Any] | Callable[[T], Any] | Callable[[T, T | _NOT_SET_TYPE], Any]
 
 
-# TODO: Does not work with .copy() of the returned reactive
 def watch[T](*reactives: Reactive, transform: Callable[[Any, ...], T], immediate: bool = False) -> Reactive[T]:
     def transform_wrapped():
         return transform(*(r() for r in reactives))
@@ -38,31 +38,30 @@ def deref[T](value: MaybeReactiveOrGetter[T]) -> T:
 
 class Reactive[T]:
     default: T | Callable[[], T]
-    __value: T | _NOT_SET = _NOT_SET
-    __watchers: list[Watcher[T]]
+    _value: T | _NOT_SET_TYPE = _NOT_SET
+    _watchers: list[Watcher[T]]
 
     def __init__(self, default: T | Callable[[], T]):
         self.default = default
-        self.__watchers = []
+        self._watchers = []
 
-    def __call__(self, value: T | None = None) -> T:
+    def __call__(self, value: T | None = None, **kwargs) -> T:
         if value is not None:
-            self.set(value)
-
+            self.set(value, **kwargs)
         if not self.is_set:
-            self.__value = self.get_default()
-        return self.__value
+            return self.get_default()
+        return cast(T, self._value)
 
     def __repr__(self):
-        return f"Reactive({self.__value})"
+        return f"Reactive({self._value})"
 
     @property
     def is_set(self):
-        return self.__value is not _NOT_SET
+        return self._value is not _NOT_SET
 
     def copy(self, with_value: bool = False) -> Self:
         inst = self.__class__(default=self.default)
-        if with_value:
+        if with_value and self.is_set:
             inst.set(self())
         return inst
 
@@ -71,25 +70,25 @@ class Reactive[T]:
             return self.default()
         return self.default
 
-    def set(self, value: T):
-        old_value = self.__value
+    def set(self, value: T, **kwargs):
+        old_value = self._value
 
         if value != old_value:
-            self.__value = value
+            self._value = value
 
-            for watcher in self.__watchers:
+            for watcher in self._watchers:
                 sig = inspect.signature(watcher)
                 if len(sig.parameters) == 0:
-                    watcher()
+                    cast(Callable[[], Any], watcher)()
                 elif len(sig.parameters) == 1:
-                    watcher(value)
+                    cast(Callable[[T], Any], watcher)(value)
                 elif len(sig.parameters) == 2:
-                    watcher(value, old_value)
+                    cast(Callable[[T, T | _NOT_SET_TYPE], Any], watcher)(value, old_value)
 
     def unwatch(self, watcher: Watcher[T]):
-        if watcher in self.__watchers:
-            self.__watchers.remove(watcher)
+        if watcher in self._watchers:
+            self._watchers.remove(watcher)
 
     def watch(self, watcher: Watcher[T]):
-        if watcher not in self.__watchers:
-            self.__watchers.append(watcher)
+        if watcher not in self._watchers:
+            self._watchers.append(watcher)

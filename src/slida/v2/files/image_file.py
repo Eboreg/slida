@@ -1,3 +1,4 @@
+import logging
 import os
 
 from PySide6.QtCore import QSize
@@ -37,7 +38,7 @@ class ImageFile(LogMixin):
     def deleteLater(self):
         remove_live_object(self)
         if self.__latest_cache_key:
-            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache")
+            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache", level=logging.DEBUG)
             QPixmapCache.remove(self.__latest_cache_key)
 
     def get_pixmap(self, size: QSize) -> QPixmap:
@@ -45,7 +46,7 @@ class ImageFile(LogMixin):
         pm = QPixmap()
 
         if self.__latest_cache_key and self.__latest_cache_key != cache_key:
-            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache")
+            self.log(f"Removing {self.__latest_cache_key} from qpixmap cache", level=logging.DEBUG)
             QPixmapCache.remove(self.__latest_cache_key)
 
         if not QPixmapCache.find(cache_key, pm):
@@ -55,7 +56,7 @@ class ImageFile(LogMixin):
             pm = QPixmap.fromImageReader(reader)
             if QPixmapCache.insert(cache_key, pm):
                 add_live_object(self)
-                self.log(f"{cache_key} inserted into qpixmap cache")
+                self.log(f"{cache_key} inserted into qpixmap cache", level=logging.DEBUG)
             else:
                 self.log(f"{cache_key} NOT inserted into qpixmap cache. Wonder why?")
 
@@ -65,10 +66,10 @@ class ImageFile(LogMixin):
     def validate(self):
         self.__validated = True
         reader = QImageReader(self.path)
-        assert reader.canRead()
+        assert reader.canRead(), "cannot read image"
         reader.setAutoTransform(True)
         size = reader.effectiveSize()
         # size = reader.size()
-        assert size.height() > 0
-        assert size.width() > 0
+        assert size.height() > 0, "height is 0"
+        assert size.width() > 0, "width is 0"
         self.__size = size

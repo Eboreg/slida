@@ -117,8 +117,6 @@ class RandomSubImageTransition(SubImageTransition):
 
             if diff != 0:
                 unfilled_subs = [s for s in subs if not s.filled]
-                weights = None
-                probabilities = None
                 subs = unfilled_subs if diff > 0 else filled_subs
                 weights = np.array([self.get_sub_image_weight(s) for s in subs])
                 if diff < 0:

@@ -1,3 +1,4 @@
+import logging
 from typing import TYPE_CHECKING
 
 import shiboken6
@@ -35,12 +36,17 @@ class ImageFrame(QGraphicsView, LogMixin):
         self.__controller.scene_rect_changed.connect(self.__on_scene_rect_changed)
         # self.__on_current_image_changed(self.__controller.current_image, caller="__init__")
         self.setSizePolicy(QSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum))
-        self.log(f"__init__, self.size={self.size()}")
+        self.log(f"__init__, self.size={self.size()}", level=logging.DEBUG)
         add_live_object(self)
         self.destroyed.connect(self.__on_destroyed)
 
     def mouseMoveEvent(self, event: QMouseEvent):
         event.ignore()
+
+    def __get_transition_pair_class(self) -> type[BaseTransitionPair] | None:
+        if names := self.__controller.config.transitions():
+            return get_random_transition_pair_class(names)
+        return None
 
     def __on_destroyed(self):
         remove_live_object(self)
@@ -48,7 +54,7 @@ class ImageFrame(QGraphicsView, LogMixin):
         self.__controller.scene_rect_changed.disconnect(self.__on_scene_rect_changed)
 
     def __on_scene_rect_changed(self, rect: QRectF):
-        self.log(f"__on_scene_rect_changed, rect={rect}, self.size={self.size()}")
+        self.log(f"__on_scene_rect_changed, rect={rect}, self.size={self.size()}", level=logging.DEBUG)
         self.resize(rect.size().toSize())
         self.scene().setSceneRect(rect)
 
@@ -66,16 +72,18 @@ class ImageFrame(QGraphicsView, LogMixin):
             loop_index=self.__controller.current_image_idx,
         )
 
-        self.__transition_pair = get_random_transition_pair_class()(
-            self.__image_container,
-            self.__previous_image_container,
-            backwards=self.__controller.current_image_idx < previous_image_idx,
-            parent=self,
-        )
-        self.__transition_pair.start()
+        if transition_pair_class := self.__get_transition_pair_class():
+            self.__transition_pair = transition_pair_class(
+                self.__image_container,
+                self.__previous_image_container,
+                backwards=self.__controller.current_image_idx < previous_image_idx,
+                parent=self,
+            )
+            self.__transition_pair.start()
 
         self.log(
             f"__on_current_image_changed: {image.path}, new image_container {id(self.__image_container)}, "
-            f"size {image.size}, transition_pair={self.__transition_pair}"
+            f"size {image.size}, transition_pair={self.__transition_pair}",
+            level=logging.DEBUG,
         )
         self.scene().addItem(self.__image_container)

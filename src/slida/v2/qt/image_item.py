@@ -1,3 +1,4 @@
+import logging
 from typing import TYPE_CHECKING, Literal
 
 from PySide6.QtCore import QAbstractAnimation, Qt
@@ -43,7 +44,7 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
         )
 
         super().__init__(parent=parent)
-        self.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
+        self.setTransformationMode(Qt.TransformationMode.FastTransformation)
         self.setShapeMode(QGraphicsPixmapItem.ShapeMode.BoundingRectShape)
 
         # Then we can connect some signals:
@@ -71,7 +72,7 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
         remove_live_object(self)
 
     def __get_animation_style(self, scene_rect: QRectF, image_size: QSizeF) -> Literal["pan", "zoom"]:
-        animation_style = self.__controller.config.animation_style()
+        animation_style = self.__controller.config.animation()
         if animation_style in ("pan", "zoom"):
             return animation_style
         if abs(get_ratio(image_size) - get_ratio(scene_rect)) >= 2 / 3:
@@ -94,7 +95,7 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
                 image_size=self.image_file.size.toSizeF(),
                 reverse=self.__controller.reverse_motion,
             )
-            self.log(str(animation))
+            self.log(str(animation), level=logging.DEBUG)
             pixmap = self.image_file.get_pixmap(animation.pixmap_size)
             pixmap.setDevicePixelRatio(animation.pixmap_device_pixel_ratio)
             self.setPixmap(pixmap)
