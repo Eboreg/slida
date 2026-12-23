@@ -5,13 +5,13 @@ from time import time
 live_objects: dict[int, tuple[str, float]] = {}
 
 
-def add_live_object(obj_id: int, obj_name: str):
-    live_objects[obj_id] = obj_name, time()
+def add_live_object(obj: object):
+    live_objects[id(obj)] = obj.__class__.__name__, time()
 
 
-def remove_live_object(obj_id: int):
+def remove_live_object(obj: object):
     try:
-        live_objects.pop(obj_id)
+        live_objects.pop(id(obj))
     except KeyError:
         pass
 

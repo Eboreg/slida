@@ -1,37 +1,41 @@
-from PySide6.QtCore import QRectF, QSize, QSizeF
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QEasingCurve, QPointF
 
 
-def resize_to_fit(content: QSize | QSizeF, bounds: QSize | QSizeF) -> QSizeF:
-    bounds = bounds.toSizeF() if isinstance(bounds, QSize) else bounds
-    content = content.toSizeF() if isinstance(content, QSize) else content
-    bounds_ratio = bounds.width() / bounds.height() if bounds.height() else 0.0
-    content_ratio = content.width() / content.height() if content.height() else 0.0
-
-    if content_ratio > bounds_ratio:
-        return QSizeF(bounds.width(), bounds.width() / content_ratio if content_ratio else 0.0)
-    elif content_ratio < bounds_ratio:
-        return QSizeF(bounds.height() * content_ratio, bounds.height())
-    return bounds
+if TYPE_CHECKING:
+    from PySide6.QtCore import QRect, QRectF, QSize, QSizeF
 
 
-def get_centered_content_rect(bounds: QSize | QSizeF, content: QSize | QSizeF) -> QRectF:
-    """Assumes `content` fits inside of `bounds`."""
-    top = 0.0
-    left = 0.0
-    if isinstance(bounds, QSize):
-        bounds = bounds.toSizeF()
-    if isinstance(content, QSize):
-        content = content.toSizeF()
-    if content.height() < bounds.height():
-        top = (bounds.height() - content.height()) / 2
-    if content.width() < bounds.width():
-        left = (bounds.width() - content.width()) / 2
-    return QRectF(left, top, content.width(), content.height())
+def in_back_delayed_curve(delay: float = 0.25, overshoot: float = 1.7):
+    def easing(progress: float):
+        s = overshoot
+        t = max(0, progress * (1 + delay) - delay)
+        return (s + 1) * pow(t, 3) - s * pow(t, 2)
+
+    curve = QEasingCurve()
+    curve.setCustomType(easing)
+    return curve
 
 
-def get_subsquare_count(bounds: QSize | QSizeF, min_width: int):
-    columns = int(bounds.width() / min_width)
-    sub_width = bounds.width() / columns
-    rows = round(bounds.height() / sub_width)
+def out_back_delayed_curve(delay: float = 0.25, overshoot: float = 1.7):
+    def easing(progress: float):
+        s = overshoot
+        t = max(0, progress * (1 + delay) - delay)
+        return 1 - ((s + 1) * pow(1 - t, 3) - s * pow(1 - t, 2))
 
-    return rows, columns
+    curve = QEasingCurve()
+    curve.setCustomType(easing)
+    return curve
+
+
+def nice_easing_curve():
+    curve = QEasingCurve(QEasingCurve.Type.BezierSpline)
+    curve.addCubicBezierSegment(QPointF(0.25, 0.1), QPointF(0.5, 0.8), QPointF(1.0, 1.0))
+    return curve
+
+
+def get_ratio(obj: QRect | QRectF | QSize | QSizeF) -> float:
+    if height := obj.height():
+        return obj.width() / height
+    return 0
