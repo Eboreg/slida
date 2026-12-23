@@ -1,6 +1,6 @@
 # slida
 
-<img width="400" alt="thisprojectwascodedbyahumanbeing-wordart" src="https://github.com/user-attachments/assets/2e36f279-91d9-4f65-9c8f-fd8e6b179f7a" />
+<img width="400" alt="" src="https://github.com/user-attachments/assets/2e36f279-91d9-4f65-9c8f-fd8e6b179f7a" />
 
 It's a QT slideshow application written in Python. It only does image slideshows, and it does them pretty much the way I want them.
 
