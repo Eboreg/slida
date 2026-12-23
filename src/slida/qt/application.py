@@ -17,8 +17,13 @@ def main():
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", "-c", type=str, help="path to config YAML file (will ignore the default ones)")
+    parser.add_argument("--version", "-V", action="store_true", help="show version")
     config.add_arguments(parser)
     args = parser.parse_args()
+
+    if args.version:
+        print(f"Slida {version}")
+        sys.exit(0)
 
     if args.config:
         config.parse_yaml(args.config)

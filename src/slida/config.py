@@ -276,7 +276,7 @@ def validate_non_empty_list(value: list) -> None:
 class Config(LogMixin):
     __instance: ClassVar[Config | None] = None
 
-    alternating = ReactiveBoolSetting(
+    alt_direction = ReactiveBoolSetting(
         True,
         help="alternating zoom/pan direction",
         group="Animations/transitions",
@@ -298,6 +298,7 @@ class Config(LogMixin):
         type=list,
         short_arg_name="e",
         group="Files",
+        help="files/directories to exclude",
     )
     file_actions = ReactiveSetting[list](list, type=list, no_argparse=True)
     hidden = ReactiveBoolSetting(False, help="include hidden files and directories", group="Files")
@@ -308,8 +309,14 @@ class Config(LogMixin):
         required=True,
         group="Files",
         validators=[validate_non_empty_list],
+        help="files/directories to include",
     )
-    interval = ReactiveSetting[int](10_000, type=int, short_arg_name="i", help="in milliseconds")
+    interval = ReactiveSetting[int](
+        10_000,
+        type=int,
+        short_arg_name="i",
+        help="how long to display each image, in milliseconds",
+    )
     log_level = ReactiveSetting[str](
         "info",
         type=str,

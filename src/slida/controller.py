@@ -182,7 +182,7 @@ class Controller(QObject, LogMixin):
         except NoImageFoundError:
             self.log("NoImageFoundError", level=logging.WARNING)
         else:
-            if self.config.alternating():
+            if self.config.alt_direction():
                 self.__reverse_motion = not self.__reverse_motion
             self.current_image_changed.emit(self.__current_image, previous_image_idx)
 

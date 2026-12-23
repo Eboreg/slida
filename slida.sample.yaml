@@ -1,7 +1,7 @@
 # Sample config file with all (?) available settings. Edit, rename to
 # slida.yaml, and place in current working dir or directly under ~/.config/
 # (or whatever the equivalent is in your OS).
-alernating: true
+alt_direction: true
 animation: variable
 aspect_ratio_style: respect-frame
 await_scan: false

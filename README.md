@@ -17,27 +17,31 @@ Some nice features:
 
 ## Usage
 
-```shell
+```
 $ slida --help
-usage: slida [-h] [--config CONFIG] [--interval INTERVAL] [--log-level {critical,fatal,error,warn,warning,info,debug}] [--smooth-transformation | --no-smooth-transformation] [--alternating | --no-alternating]
+usage: slida [-h] [--config CONFIG] [--version] [--interval INTERVAL]
+             [--log-level {critical,fatal,error,warn,warning,info,debug}]
+             [--smooth-transformation | --no-smooth-transformation] [--alt-direction | --no-alt-direction]
              [--animation {pan,zoom,variable}] [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION]
-             [--transitions [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]] [--landscape | --portrait |
-             --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]] [--hidden | --no-hidden] [--order {name,created,modified,random,size}] [--recursive | --no-recursive] [--reverse | --no-reverse]
-             [--symlinks | --no-symlinks]
+             [--transitions [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]]
+             [--landscape | --portrait | --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]]
+             [--hidden | --no-hidden] [--order {name,created,modified,random,size}] [--recursive | --no-recursive]
+             [--reverse | --no-reverse] [--symlinks | --no-symlinks]
              [include ...]
 
 options:
   -h, --help            show this help message and exit
   --config, -c CONFIG   path to config YAML file (will ignore the default ones)
+  --version, -V         show version
   --interval, -i INTERVAL
-                        in milliseconds (default: 10000)
+                        how long to display each image, in milliseconds (default: 10000)
   --log-level, -ll {critical,fatal,error,warn,warning,info,debug}
                         default: info
   --smooth-transformation, --no-smooth-transformation
                         costs some extra CPU, but maybe it looks nicer? (default: False)
 
 Animations/transitions:
-  --alternating, --no-alternating
+  --alt-direction, --no-alt-direction
                         alternating zoom/pan direction (default: True)
   --animation, -a {pan,zoom,variable}
                         default: variable
@@ -45,8 +49,9 @@ Animations/transitions:
   --transition-duration, -td TRANSITION_DURATION
                         in milliseconds (default: 1000)
   --transitions, -t [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]
-                        default: ['blinds', 'blur', 'clockface', 'dbar', 'ddoor', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'hwaterfall', 'plode', 'radial', 'size', 'spin', 'squares', 'vbar', 'vdoor',
-                        'vflip', 'vslide', 'vwaterfall']
+                        default: ['blinds', 'blur', 'clockface', 'dbar', 'ddoor', 'fade', 'flash', 'hbar', 'hdoor',
+                        'hflip', 'hslide', 'hwaterfall', 'plode', 'radial', 'size', 'spin', 'squares', 'vbar',
+                        'vdoor', 'vflip', 'vslide', 'vwaterfall']
 
 Aspect ratio:
   --landscape, -l       only landscape-shaped images
@@ -57,10 +62,10 @@ Files:
   --await-scan, --no-await-scan
                         don't start slideshow until all files have been scanned (default: False)
   --exclude, -e [EXCLUDE ...]
-                        default: []
+                        files/directories to exclude (default: [])
   --hidden, --no-hidden
                         include hidden files and directories (default: False)
-  include
+  include               files/directories to include
   --order, -o {name,created,modified,random,size}
                         default: random
   --recursive, --no-recursive
@@ -81,9 +86,11 @@ A config YAML file will be looked for in the following locations, in order of pr
 
 If multiple config files are found, they will be merged so that arguments in a higher priority file will overwrite those in lower priority files.
 
-All command line arguments in their long versions (OK, except `config` and `help`) can be used in these files, with either hyphens or underscores. But since `landscape`, `portrait`, and `respect-frame` are mutually exclusive booleans, it probably makes more sense to set `aspect_ratio_style` to one of those as a string instead.
+All[^1] command line arguments in their long versions can be used in these files, with either hyphens or underscores. But since `landscape`, `portrait`, and `respect-frame` are mutually exclusive booleans, it probably makes more sense to set `aspect_ratio_style` to one of those as a string instead.
 
 A sample config file is included as `slida.sample.yaml`.
+
+[^1]: Except `config`, `help`, `version`, and the `no-*` inversions of boolean arguments, if we want to nitpick.
 
 ### File-only config
 
