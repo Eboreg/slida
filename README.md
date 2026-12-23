@@ -1,5 +1,7 @@
 # slida
 
+<img width="400" alt="thisprojectwascodedbyahumanbeing-wordart" src="https://github.com/user-attachments/assets/2e36f279-91d9-4f65-9c8f-fd8e6b179f7a" />
+
 It's a QT slideshow application written in Python. It only does image slideshows, and it does them pretty much the way I want them.
 
 Some nice features:
@@ -95,7 +97,7 @@ A sample config file is included as `slida.sample.yaml`.
 
 ## A note about ordering
 
-To minimize startup time, Slida will scan image files in batches, and start the slideshow as soon as the first batch (which may be max 100 images) is ready. However, this means that if there are more than 100 images, the `--order` setting will not work as expected until all of them have been have been scanned (for reference: scanning ~30.000 images takes a little over 5 seconds on my Thinkpad T470s). If this is a total dealbreaker, the `--await-scan` setting is your friend.
+To minimize startup time, Slida will scan image files in batches, and start the slideshow as soon as the first batch (which may be max 100 images) is ready. However, this means that if there are more than 100 images, the `--order` setting will not work as expected until all of them have been have been scanned (for reference: scanning ~30,000 images takes a little over 5 seconds on my Thinkpad T470s). If this is a total dealbreaker, the `--await-scan` setting is your friend.
 
 ## Caveats
 
