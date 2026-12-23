@@ -3,7 +3,7 @@ from .base import BaseTransition, HideTransition, NoopTransition
 from .blinds import BlindsTransition
 from .blur import BlurTransition
 from .clockface import ClockfaceTransition
-from .door import HorizontalDoorTransition, VerticalDoorTransition
+from .door import DiagonalDoorTransition, HorizontalDoorTransition, VerticalDoorTransition
 from .fade import FadeTransition
 from .flash import FlashTransition
 from .flip import HorizontalFlipTransition, VerticalFlipTransition
@@ -22,6 +22,7 @@ __all__ = [
     "BlurTransition",
     "ClockfaceTransition",
     "DiagonalBarTransition",
+    "DiagonalDoorTransition",
     "FadeTransition",
     "FlashTransition",
     "HideTransition",

@@ -331,6 +331,7 @@ class Config(LogMixin):
     order = ReactiveSetting("random", type=FileOrder, short_arg_name="o", group="Files")
     recursive = ReactiveBoolSetting(True, help="go into subdirectories", group="Files")
     reverse = ReactiveBoolSetting(False, help="reverse order", group="Files")
+    smooth_transformation = ReactiveBoolSetting(False, help="costs some extra CPU, but maybe it looks nicer?")
     symlinks = ReactiveBoolSetting(True, help="include symlinked files & directories", group="Files")
     transition_duration = ReactiveSetting(
         1_000,

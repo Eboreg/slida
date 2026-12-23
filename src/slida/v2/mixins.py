@@ -1,8 +1,5 @@
 import logging
-import time
-
-
-START_TIME = time.time()
+from datetime import datetime
 
 
 class LogMixin:
@@ -16,8 +13,8 @@ class LogMixin:
             level_str = logging._levelToName[level][0] if level in logging._levelToName else str(level)
             messages = [
                 f"[{level_str}]",
+                f"[{datetime.now().isoformat()}]",
                 f"[{self.__class__.__name__}({id(self)})]",
-                f"[{(time.time() - START_TIME):.16f}]",
                 message,
                 f"[caller: {caller}]" if caller else None,
             ]

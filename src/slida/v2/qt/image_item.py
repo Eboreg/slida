@@ -43,7 +43,11 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
         )
 
         super().__init__(parent=parent)
-        self.setTransformationMode(Qt.TransformationMode.FastTransformation)
+
+        if self.__controller.config.smooth_transformation():
+            self.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
+        else:
+            self.setTransformationMode(Qt.TransformationMode.FastTransformation)
         self.setShapeMode(QGraphicsPixmapItem.ShapeMode.BoundingRectShape)
 
         # Then we can connect some signals:

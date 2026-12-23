@@ -11,6 +11,7 @@ from slida.v2.qt.transitions import (
     BlurTransition,
     ClockfaceTransition,
     DiagonalBarTransition,
+    DiagonalDoorTransition,
     FadeTransition,
     FlashTransition,
     HideTransition,
@@ -212,6 +213,7 @@ for args in [
     ("vdoor", VerticalDoorTransition, NoopTransition),
     ("hwaterfall", HorizontalWaterfallTransition, NoopTransition),
     ("vwaterfall", VerticalWaterfallTransition, NoopTransition),
+    ("ddoor", DiagonalDoorTransition, NoopTransition),
 ]:
     TRANSITION_PAIR_CLASSES.add(construct_parallel_pair(*args))
 

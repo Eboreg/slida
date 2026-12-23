@@ -5,12 +5,14 @@ from slida.v2.qt.transitions.base import BaseGradientEffectTransition
 
 
 class BlindsTransition(BaseGradientEffectTransition):
-    softness = 0.01
+    softness = 0.1
+    width: int = 50
+    user_settings_keys = [("width", int)]
 
     def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
         return QEasingCurve.Type.OutSine
 
     def create_gradient(self) -> QGradient:
-        gradient = QLinearGradient(QPoint(0, 0), QPoint(50, 0))
+        gradient = QLinearGradient(QPoint(0, 0), QPoint(self.width, 0))
         gradient.setSpread(QGradient.Spread.RepeatSpread)
         return gradient

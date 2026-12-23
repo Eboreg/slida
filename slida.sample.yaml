@@ -20,6 +20,7 @@ portrait: true          # will be ignored since aspect_ratio_style is also set
 recursive: true
 respect_frame: true     # will be ignored since aspect_ratio_style is also set
 reverse: false          # makes no sense when using order: random though
+smooth-transformation: true
 symlinks: true
 transition_duration: 300
 transition_settings:

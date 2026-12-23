@@ -19,11 +19,11 @@ Some nice features:
 
 ```shell
 $ slida --help
-usage: slida [-h] [--config CONFIG] [--interval INTERVAL] [--log-level {critical,fatal,error,warn,warning,info,debug}] [--alternating | --no-alternating] [--animation {pan,zoom,variable}]
-             [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION]
-             [--transitions [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]] [--landscape |
-             --portrait | --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]] [--hidden | --no-hidden] [--order {name,created,modified,random,size}]
-             [--recursive | --no-recursive] [--reverse | --no-reverse] [--symlinks | --no-symlinks]
+usage: slida [-h] [--config CONFIG] [--interval INTERVAL] [--log-level {critical,fatal,error,warn,warning,info,debug}] [--smooth-transformation | --no-smooth-transformation] [--alternating | --no-alternating]
+             [--animation {pan,zoom,variable}] [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION]
+             [--transitions [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]] [--landscape | --portrait |
+             --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]] [--hidden | --no-hidden] [--order {name,created,modified,random,size}] [--recursive | --no-recursive] [--reverse | --no-reverse]
+             [--symlinks | --no-symlinks]
              [include ...]
 
 options:
@@ -33,6 +33,8 @@ options:
                         in milliseconds (default: 10000)
   --log-level, -ll {critical,fatal,error,warn,warning,info,debug}
                         default: info
+  --smooth-transformation, --no-smooth-transformation
+                        costs some extra CPU, but maybe it looks nicer? (default: False)
 
 Animations/transitions:
   --alternating, --no-alternating
@@ -42,9 +44,9 @@ Animations/transitions:
   --max-zoom MAX_ZOOM   default: 2.0
   --transition-duration, -td TRANSITION_DURATION
                         in milliseconds (default: 1000)
-  --transitions, -t [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]
-                        default: ['blinds', 'blur', 'clockface', 'dbar', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'hwaterfall', 'plode', 'radial', 'size', 'spin', 'squares',
-                        'vbar', 'vdoor', 'vflip', 'vslide', 'vwaterfall']
+  --transitions, -t [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]
+                        default: ['blinds', 'blur', 'clockface', 'dbar', 'ddoor', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'hwaterfall', 'plode', 'radial', 'size', 'spin', 'squares', 'vbar', 'vdoor',
+                        'vflip', 'vslide', 'vwaterfall']
 
 Aspect ratio:
   --landscape, -l       only landscape-shaped images

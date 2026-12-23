@@ -183,8 +183,8 @@ class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphics
 
     def get_end_value(self) -> float:
         if self.backwards and not self.ignore_backwards:
-            return 0
-        return 1
+            return 0 - self.softness
+        return 1 + self.softness
 
     def get_start_value(self) -> float:
         if self.backwards and not self.ignore_backwards:

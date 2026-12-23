@@ -1,6 +1,7 @@
 import logging
 import os
 
+from klaatu_python.utils import format_file_size
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QImageReader, QPixmap, QPixmapCache
 
@@ -58,7 +59,9 @@ class ImageFile(LogMixin):
                 add_live_object(self)
                 self.log(f"{cache_key} inserted into qpixmap cache", level=logging.DEBUG)
             else:
-                self.log(f"{cache_key} NOT inserted into qpixmap cache. Wonder why?")
+                self.log(
+                    f"{cache_key} ({format_file_size(self.stat.st_size)}) NOT inserted into qpixmap cache. Wonder why?"
+                )
 
         self.__latest_cache_key = cache_key
         return pm
@@ -69,7 +72,6 @@ class ImageFile(LogMixin):
         assert reader.canRead(), "cannot read image"
         reader.setAutoTransform(True)
         size = reader.effectiveSize()
-        # size = reader.size()
         assert size.height() > 0, "height is 0"
         assert size.width() > 0, "width is 0"
         self.__size = size
