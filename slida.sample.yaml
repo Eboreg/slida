@@ -7,6 +7,9 @@ aspect_ratio_style: respect-frame
 await_scan: false
 exclude:
   - /dont/show/this/dir
+file_actions:
+  - label: "Open in GIMP"
+    command: gimp
 hidden: false
 include:
   - /do/show/this/dir

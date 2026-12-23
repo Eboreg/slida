@@ -87,20 +87,31 @@ A sample config file is included as `slida.sample.yaml`.
 
 ### File-only config
 
-`transition_settings` can be used to send arbitrary directives to the different transition types, and is only available via the config files. See sample in `slida.sample.yaml`. These are the transition settings available at the moment:
+#### `transition_settings`
 
-* `hbar`/`vbar`/`blinds`/`clockface`/`hdoor`/`vdoor`/`plode`/`radial`
+`transition_settings` can be used to send arbitrary directives to the different transition types, and is only available via the config files. These are the transition settings available at the moment:
+
+* `hbar`/`vbar`/`clockface`/`hdoor`/`vdoor`/`plode`
   * `softness` (int/float)
 * `squares`/`hwaterfall`/`vwaterfall`
   * `softness` (int/float)
   * `square_size` (int)
 * `spin`
   * `turns` (int)
+* `blinds`/`radial`
+  * `softness` (int/float)
+  * `width` (int)
+
+#### `file_actions`
+
+Use this to add extra actions to the right-click context menu (on top of the default "Open in default viewer" and "Show in file manager"). Example:
+
+```yaml
+file_actions:
+  - label: "Open in GIMP"
+    command: gimp
+```
 
 ## A note about ordering
 
 To minimize startup time, Slida will scan image files in batches, and start the slideshow as soon as the first batch (which may be max 100 images) is ready. However, this means that if there are more than 100 images, the `--order` setting will not work as expected until all of them have been have been scanned (for reference: scanning ~30,000 images takes a little over 5 seconds on my Thinkpad T470s). If this is a total dealbreaker, the `--await-scan` setting is your friend.
-
-## Caveats
-
-The selection of external programs in the right-click context menu is hard-coded and very much tailored to my specific needs and my system (Debian with KDE). That should probably be changed some day.

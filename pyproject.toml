@@ -19,9 +19,10 @@ dependencies = [
     "PySide6",
     "pyyaml",
     "qtawesome",
+    "show-in-file-manager>=1.1.8",
 ]
 description = "It's a pretty versatile QT slideshow application."
-version = "1.2.0"
+version = "1.3.0"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 name = "slida"

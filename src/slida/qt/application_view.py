@@ -1,8 +1,10 @@
 import logging
+import webbrowser
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QProcess, QRectF, QSize, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMenu, QSizePolicy
+from showinfm.showinfm import show_in_file_manager
 
 from slida.controller import Controller
 from slida.files.dir_scanner import DirScannerThread
@@ -74,12 +76,11 @@ class ApplicationView(QMainWindow, LogMixin):
         menu.addSection(path)
         if "/" not in path:
             path = f"./{path}"
-        gimp_action = menu.addAction("Open in GIMP")
-        gimp_action.triggered.connect(lambda _, p=path: self.__open_ext("/usr/bin/gimp", p))
-        gwenview_action = menu.addAction("Open in Gwenview")
-        gwenview_action.triggered.connect(lambda _, p=path: self.__open_ext("/usr/bin/gwenview", p))
-        fm_action = menu.addAction("Open parent dir")
-        fm_action.triggered.connect(lambda _, p=path: self.__open_ext("/usr/bin/dolphin", "--select", p))
+        viewer_action = menu.addAction("Open in default viewer")
+        viewer_action.triggered.connect(lambda _, p=path: webbrowser.open(p))
+        fm_action = menu.addAction("Show in file manager")
+        fm_action.triggered.connect(lambda _, p=path: show_in_file_manager(p))
+        self.__add_user_file_actions(menu, path)
 
         menu.aboutToHide.connect(on_hide)
         menu.exec(event.globalPos())
@@ -134,6 +135,18 @@ class ApplicationView(QMainWindow, LogMixin):
 
     def toggle_fullscreen(self):
         self.setWindowState(self.windowState() ^ Qt.WindowState.WindowFullScreen)
+
+    def __add_user_file_actions(self, menu: QMenu, path: str):
+        def add_action(label: str, command: str):
+            action = menu.addAction(label)
+            action.triggered.connect(lambda _, p=path: self.__open_ext(command, p))
+
+        for file_action in self.__controller.config.file_actions():
+            if isinstance(file_action, dict):
+                label = file_action.get("label")
+                command = file_action.get("command")
+                if isinstance(label, str) and isinstance(command, str):
+                    add_action(label, command)
 
     def __on_cursor_timeout(self):
         if not self.__controller.try_hide_ui():

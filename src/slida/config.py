@@ -311,6 +311,7 @@ class Config(LogMixin):
         short_arg_name="e",
         group="Files",
     )
+    file_actions = ReactiveSetting[list](list, type=list, no_argparse=True)
     hidden = ReactiveBoolSetting(False, help="include hidden files and directories", group="Files")
     include = ReactiveSetting[list[str]](
         list,
