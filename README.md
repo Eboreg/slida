@@ -88,7 +88,7 @@ If multiple config files are found, they will be merged so that arguments in a h
 
 All[^1] command line arguments in their long versions can be used in these files, with either hyphens or underscores. But since `landscape`, `portrait`, and `respect-frame` are mutually exclusive booleans, it probably makes more sense to set `aspect_ratio_style` to one of those as a string instead.
 
-A sample config file is included as `slida.sample.yaml`.
+A sample config file is included as [`slida.sample.yaml`](./slida.sample.yaml).
 
 [^1]: Except `config`, `help`, `version`, and the `no-*` inversions of boolean arguments, if we want to nitpick.
 
