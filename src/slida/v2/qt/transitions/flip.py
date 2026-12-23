@@ -33,6 +33,9 @@ class BaseFlipTransition(BaseTransition):
         t.translate(-size.width() / 2, -size.height() / 2)
         self.image_container.setTransform(t)
 
+    def setup(self):
+        self.on_value_changed(0 if self.role == "in" else 1)
+
 
 class HorizontalFlipTransition(BaseFlipTransition):
     axis = Qt.Axis.XAxis

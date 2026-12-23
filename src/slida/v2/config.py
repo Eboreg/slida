@@ -2,7 +2,8 @@ import argparse
 import logging
 from collections.abc import Callable, Iterable, Iterator
 from os import PathLike
-from typing import Any, ClassVar, Literal, Self, SupportsFloat, TypeAliasType, cast, get_args, get_origin
+from types import UnionType
+from typing import Any, ClassVar, Literal, Self, TypeAliasType, cast, get_args, get_origin
 
 import yaml
 
@@ -24,7 +25,7 @@ class ReactiveSetting[T](Reactive[T], LogMixin):
     positional: bool
     required: bool
     short_arg_name: str | None
-    type: type[T]
+    type: type[T] | UnionType | TypeAliasType
 
     def __init__(
         self,
@@ -37,7 +38,7 @@ class ReactiveSetting[T](Reactive[T], LogMixin):
         positional: bool = False,
         required: bool = False,
         short_arg_name: str | None = None,
-        type: type[T] | None = None,
+        type: type[T] | UnionType | TypeAliasType | None = None,
         validators: list[Callable[[T | _NOT_SET_TYPE], Any]] | None = None,
     ):
         super().__init__(default)
@@ -263,13 +264,14 @@ def number_validator(min_value: float | None = None, max_value: float | None = N
     return validate
 
 
-def type_validator(type: type) -> Callable[[Any], None]:
+def type_validator(type: type | UnionType | TypeAliasType) -> Callable[[Any], None]:
     @allow_not_set
     def validate(value: Any) -> None:
-        try:
-            assert isinstance(value, type), f"{value} is not of type {type.__name__}"
-        except TypeError:
-            pass
+        if not isinstance(type, TypeAliasType):
+            try:
+                assert isinstance(value, type), f"{value} is not of type {type}"
+            except TypeError:
+                pass
 
     return validate
 
@@ -291,7 +293,7 @@ class Config(LogMixin):
         help="alternating zoom/pan direction",
         group="Animations/transitions",
     )
-    animation = ReactiveSetting[AnimationStyle](
+    animation = ReactiveSetting(
         "variable",
         type=AnimationStyle,
         short_arg_name="a",
@@ -325,18 +327,19 @@ class Config(LogMixin):
         short_arg_name="ll",
         choices=[v.lower() for v in logging.getLevelNamesMapping() if v != "NOTSET"],
     )
-    max_zoom = ReactiveSetting[float](2.0, type=SupportsFloat, group="Animations/transitions")
-    order = ReactiveSetting[FileOrder]("random", type=FileOrder, short_arg_name="o", group="Files")
+    max_zoom = ReactiveSetting(2.0, type=float | int, group="Animations/transitions")
+    order = ReactiveSetting("random", type=FileOrder, short_arg_name="o", group="Files")
     recursive = ReactiveBoolSetting(True, help="go into subdirectories", group="Files")
     reverse = ReactiveBoolSetting(False, help="reverse order", group="Files")
     symlinks = ReactiveBoolSetting(True, help="include symlinked files & directories", group="Files")
-    transition_duration = ReactiveSetting[int](
+    transition_duration = ReactiveSetting(
         1_000,
         type=int,
         short_arg_name="td",
         help="in milliseconds",
         group="Animations/transitions",
     )
+    transition_settings = ReactiveSetting[dict](dict, type=dict, no_argparse=True)
     transitions = ReactiveSetting[list[str]](
         get_transition_pair_names,
         type=list,

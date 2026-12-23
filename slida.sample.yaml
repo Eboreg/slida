@@ -1,10 +1,10 @@
 # Sample config file with all (?) available settings. Edit, rename to
 # slida.yaml, and place in current working dir or directly under ~/.config/
 # (or whatever the equivalent is in your OS).
-alernating_motion: true
-animation_style: variable
+alernating: true
+animation: variable
 aspect_ratio_style: respect-frame
-portrait: true # will be ignored since aspect_ratio_style is also set!
+await_scan: false
 exclude:
   - /dont/show/this/dir
 hidden: false
@@ -12,11 +12,20 @@ include:
   - /do/show/this/dir
   - /and/this/too
 interval: 10000
-log-level: debug
+landscape: true         # will be ignored since aspect_ratio_style is also set
+log-level: debug        # either dashes or underscores work
 max_zoom: 1.5
+order: random
+portrait: true          # will be ignored since aspect_ratio_style is also set
 recursive: true
+respect_frame: true     # will be ignored since aspect_ratio_style is also set
+reverse: false          # makes no sense when using order: random though
 symlinks: true
 transition_duration: 300
+transition_settings:
+  squares:
+    softness: 0.5
+    square_size: 20
 transitions:
   - spin
   - squares

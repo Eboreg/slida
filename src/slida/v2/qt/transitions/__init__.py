@@ -13,6 +13,7 @@ from .size import SizeTransition
 from .slide import HorizontalSlideTransition, VerticalSlideTransition
 from .spin import SpinTransition
 from .squares import RandomSquaresTransition
+from .waterfall import HorizontalWaterfallTransition, VerticalWaterfallTransition
 
 
 __all__ = [
@@ -28,6 +29,7 @@ __all__ = [
     "HorizontalDoorTransition",
     "HorizontalFlipTransition",
     "HorizontalSlideTransition",
+    "HorizontalWaterfallTransition",
     "NoopTransition",
     "PlodeTransition",
     "RadialTransition",
@@ -38,4 +40,5 @@ __all__ = [
     "VerticalDoorTransition",
     "VerticalFlipTransition",
     "VerticalSlideTransition",
+    "VerticalWaterfallTransition",
 ]

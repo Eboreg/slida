@@ -16,5 +16,5 @@ trim_trailing_whitespace = true
 [*.{diff,md}]
 trim_trailing_whitespace = false
 
-[*.{html,hbs}]
+[*.{html,hbs,yaml}]
 indent_size = 2

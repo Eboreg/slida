@@ -3,17 +3,22 @@ from PySide6.QtGui import QTransform
 from PySide6.QtWidgets import QGraphicsItem
 
 from slida.v2.qt.transitions.base import BaseTransition
+from slida.v2.qt.transitions.combo import BaseComboTransition
+from slida.v2.qt.transitions.size import SizeTransition
 
 
-class SpinTransition(BaseTransition):
+class SpinSpinTransition(BaseTransition):
+    turns: int = 5
+    user_settings_keys = [("turns", int)]
+
     def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
-        return QEasingCurve.Type.InCubic
+        return QEasingCurve.Type.Linear
 
     def get_end_value(self) -> float:
         return 0
 
     def get_start_value(self) -> float:
-        return 1800
+        return self.turns * 360
 
     def on_progress(self, progress: float, raw_value: float):
         size = self.image_container.boundingRect().size()
@@ -24,12 +29,18 @@ class SpinTransition(BaseTransition):
         t.rotate(progress, Qt.Axis.ZAxis, 0)
         # 3. Translate back so stuff renders where it should:
         t.translate(-size.width() / 2, -size.height() / 2)
-        self.image_container.setScale(raw_value)
         self.image_container.setTransform(t)
 
-    def start(self) -> None:
-        size = self.image_container.boundingRect().size()
-        self.image_container.setTransformOriginPoint(size.width() / 2, size.height() / 2)
+    def on_start(self) -> None:
         self.image_container.setFlags(QGraphicsItem.GraphicsItemFlag.ItemClipsChildrenToShape)
         self.image_container.image_item.setFlags(QGraphicsItem.GraphicsItemFlag.ItemClipsToShape)
-        super().start()
+        super().on_start()
+
+
+class SpinSizeTransition(SizeTransition):
+    def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
+        return QEasingCurve.Type.InCubic
+
+
+class SpinTransition(BaseComboTransition):
+    child_classes = [SpinSpinTransition, SpinSizeTransition]

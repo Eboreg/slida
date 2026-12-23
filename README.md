@@ -2,7 +2,7 @@
 
 It's a QT slideshow application written in Python. It only does image slideshows, and it does them pretty much the way I want them.
 
-Some nice (?) features:
+Some nice features:
 
 * Can optionally only show images that suit the window's aspect ratio
 * Can zoom & pan around the images in what is apparently considered a Ken Burns-esque manner
@@ -17,7 +17,12 @@ Some nice (?) features:
 
 ```shell
 $ slida --help
-usage: slida [-h] [--config CONFIG] [--interval INTERVAL] [--log-level {critical,fatal,error,warn,warning,info,debug}] [--alternating | --no-alternating] [--animation {pan,zoom,variable}] [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION] [--transitions [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide} ...]] [--landscape | --portrait | --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]] [--hidden | --no-hidden] [--order {name,created,modified,random,size}] [--recursive | --no-recursive] [--reverse | --no-reverse] [--symlinks | --no-symlinks] [include ...]
+usage: slida [-h] [--config CONFIG] [--interval INTERVAL] [--log-level {critical,fatal,error,warn,warning,info,debug}] [--alternating | --no-alternating] [--animation {pan,zoom,variable}]
+             [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION]
+             [--transitions [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]] [--landscape |
+             --portrait | --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]] [--hidden | --no-hidden] [--order {name,created,modified,random,size}]
+             [--recursive | --no-recursive] [--reverse | --no-reverse] [--symlinks | --no-symlinks]
+             [include ...]
 
 options:
   -h, --help            show this help message and exit
@@ -35,8 +40,9 @@ Animations/transitions:
   --max-zoom MAX_ZOOM   default: 2.0
   --transition-duration, -td TRANSITION_DURATION
                         in milliseconds (default: 1000)
-  --transitions, -t [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide} ...]
-                        default: ['blinds', 'blur', 'clockface', 'dbar', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'plode', 'radial', 'size', 'spin', 'squares', 'vbar', 'vdoor', 'vflip', 'vslide']
+  --transitions, -t [{blinds,blur,clockface,dbar,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]
+                        default: ['blinds', 'blur', 'clockface', 'dbar', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'hwaterfall', 'plode', 'radial', 'size', 'spin', 'squares',
+                        'vbar', 'vdoor', 'vflip', 'vslide', 'vwaterfall']
 
 Aspect ratio:
   --landscape, -l       only landscape-shaped images
@@ -75,6 +81,22 @@ All command line arguments in their long versions (OK, except `config` and `help
 
 A sample config file is included as `slida.sample.yaml`.
 
+### File-only config
+
+`transition_settings` can be used to send arbitrary directives to the different transition types, and is only available via the config files. See sample in `slida.sample.yaml`. These are the transition settings available at the moment:
+
+* `hbar`/`vbar`/`blinds`/`clockface`/`hdoor`/`vdoor`/`plode`/`radial`
+  * `softness` (int/float)
+* `squares`/`hwaterfall`/`vwaterfall`
+  * `softness` (int/float)
+  * `square_size` (int)
+* `spin`
+  * `turns` (int)
+
 ## A note about ordering
 
-To minimize startup time, Slida will scan image files in batches, and start the slideshow as soon as the first batch (which may be max 100 images) is ready. However, this means that if there are more than 100 images, the `--order` setting will not work as expected until all of them have been have been scanned (scanning ~30.000 images takes a little over 5 seconds on my Thinkpad T470s). If this is a total dealbreaker, the `--await-scan` setting is your friend.
+To minimize startup time, Slida will scan image files in batches, and start the slideshow as soon as the first batch (which may be max 100 images) is ready. However, this means that if there are more than 100 images, the `--order` setting will not work as expected until all of them have been have been scanned (for reference: scanning ~30.000 images takes a little over 5 seconds on my Thinkpad T470s). If this is a total dealbreaker, the `--await-scan` setting is your friend.
+
+## Caveats
+
+The selection of external programs in the right-click context menu is hard-coded and very much tailored to my specific needs and my system (Debian with KDE). That should probably be changed some day.

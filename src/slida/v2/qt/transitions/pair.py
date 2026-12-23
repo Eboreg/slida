@@ -18,6 +18,7 @@ from slida.v2.qt.transitions import (
     HorizontalDoorTransition,
     HorizontalFlipTransition,
     HorizontalSlideTransition,
+    HorizontalWaterfallTransition,
     NoopTransition,
     PlodeTransition,
     RadialTransition,
@@ -28,14 +29,17 @@ from slida.v2.qt.transitions import (
     VerticalDoorTransition,
     VerticalFlipTransition,
     VerticalSlideTransition,
+    VerticalWaterfallTransition,
 )
 
 
 if TYPE_CHECKING:
+    from slida.v2.config import Config
     from slida.v2.qt.image_container import ImageContainer
 
 
 class BaseTransitionPair(LogMixin, QObject):
+    config: Config
     name: ClassVar[str]
     transition_in_class: ClassVar[type[BaseTransition]]
     transition_out_class: ClassVar[type[BaseTransition]]
@@ -53,17 +57,23 @@ class BaseTransitionPair(LogMixin, QObject):
         backwards: bool = False,
         parent: QObject | None = None,
     ):
+        from slida.v2.config import Config
+
         super().__init__(parent=parent)
+
+        self.config = Config.singleton()
         self.image_container_in = image_container_in
         self.image_container_out = image_container_out
         duration = self.get_duration()
         self.backwards = backwards
+        user_settings = self.config.transition_settings().get(self.name, {})
 
         self.transition_in = self.transition_in_class(
             image_container=image_container_in,
             duration=duration,
             backwards=self.backwards,
         )
+        self.transition_in.set_user_settings(user_settings)
         self.transition_in.finished.connect(self.on_transition_in_finish)
 
         if image_container_out:
@@ -73,10 +83,12 @@ class BaseTransitionPair(LogMixin, QObject):
                 backwards=self.backwards,
                 role="out",
             )
+            self.transition_out.set_user_settings(user_settings)
             self.transition_out.finished.connect(self.on_transition_out_finish)
         else:
             self.transition_out = None
 
+        self.config.transition_settings.watch(self.on_user_settings_changed)
         add_live_object(self)
 
     def __str__(self) -> str:
@@ -88,6 +100,8 @@ class BaseTransitionPair(LogMixin, QObject):
         )
 
     def deleteLater(self) -> None:
+        self.config.transition_settings.unwatch(self.on_user_settings_changed)
+
         if self.transition_in.is_valid:
             if not self.transition_in.is_stopped:
                 self.transition_in.stop()
@@ -102,9 +116,13 @@ class BaseTransitionPair(LogMixin, QObject):
         super().deleteLater()
 
     def get_duration(self) -> int:
-        from slida.v2.config import Config
+        return self.config.transition_duration()
 
-        return Config.singleton().transition_duration()
+    def on_user_settings_changed(self, value: dict):
+        user_settings = value.get(self.name, {})
+        self.transition_in.set_user_settings(user_settings)
+        if self.transition_out:
+            self.transition_out.set_user_settings(user_settings)
 
     def on_transition_in_finish(self):
         if self.transition_in.is_valid:
@@ -192,6 +210,8 @@ for args in [
     ("dbar", DiagonalBarTransition, NoopTransition),
     ("hdoor", HorizontalDoorTransition, NoopTransition),
     ("vdoor", VerticalDoorTransition, NoopTransition),
+    ("hwaterfall", HorizontalWaterfallTransition, NoopTransition),
+    ("vwaterfall", VerticalWaterfallTransition, NoopTransition),
 ]:
     TRANSITION_PAIR_CLASSES.add(construct_parallel_pair(*args))
 

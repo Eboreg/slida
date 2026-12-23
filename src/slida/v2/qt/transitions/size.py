@@ -14,7 +14,10 @@ class SizeTransition(BaseTransition):
     def on_progress(self, progress: float, raw_value: float):
         self.image_container.setScale(progress)
 
-    def start(self) -> None:
+    def on_start(self) -> None:
         size = self.image_container.boundingRect().size()
         self.image_container.setTransformOriginPoint(size.width() / 2, size.height() / 2)
-        super().start()
+        super().on_start()
+
+    def setup(self):
+        self.on_value_changed(0 if self.role == "in" else 1)

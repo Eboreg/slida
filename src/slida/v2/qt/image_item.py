@@ -37,7 +37,6 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
         # Adding transition_duration ms for the finishing fade-out:
         self.timeline = TimeLine(
             duration=self.__controller.config.interval_with_transition,
-            # loopCount=0,
             loopCount=1,
             easingCurve=nice_easing_curve(),
             updateInterval=40,

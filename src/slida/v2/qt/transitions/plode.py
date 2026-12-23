@@ -29,6 +29,7 @@ class PlodeTransition(BaseGradientEffectTransition[QRadialGradient]):
         # - Vad är det som är vitt och kladdigt i matteboken?
         # - Pythagoras sats.
         self.corner_radius = math.sqrt(pow(rect.width() / 2, 2) + pow(rect.height() / 2, 2))
+        self.on_value_changed(0 if self.role == "in" else 1)
 
     def update_gradient(self, gradient: QRadialGradient, progress: float, transparent_pos: float, bg_pos: float):
         gradient.setRadius(progress * self.corner_radius)

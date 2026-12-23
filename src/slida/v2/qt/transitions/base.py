@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from types import UnionType
 from typing import TYPE_CHECKING, Literal
 
 from klaatu_python.utils import coerce_between
@@ -30,6 +31,8 @@ class BaseTransition(TimeLine, LogMixin):
     progress: float | None = None
     role: TransitionRole
     update_interval: int = 40
+    user_settings: dict
+    user_settings_keys: list[str | tuple[str, type | UnionType]] = []
 
     def __init__(
         self,
@@ -37,10 +40,15 @@ class BaseTransition(TimeLine, LogMixin):
         duration: int,
         role: TransitionRole = "in",
         backwards: bool = False,
+        user_settings_keys: list[str | tuple[str, type | UnionType]] | None = None,
     ):
         self.role = role
         self.backwards = backwards
         self.image_container = image_container
+        self.user_settings = {}
+
+        if user_settings_keys:
+            self.user_settings_keys += user_settings_keys
 
         match self.role:
             case "in":
@@ -54,16 +62,40 @@ class BaseTransition(TimeLine, LogMixin):
             updateInterval=self.update_interval,
             direction=direction,
         )
+        self.apply_user_settings()
         self.setup()
         self.valueChanged.connect(self.on_value_changed)
         self.finished.connect(self.on_finished)
-        self.on_value_changed(0 if self.role == "in" else 1)
+        # self.on_value_changed(0 if self.role == "in" else 1)
 
     def __str__(self) -> str:
         return (
             f"{self.__class__.__name__}(start_value={self.get_start_value()}, end_value={self.get_end_value()}, "
             f"role={self.role}, backwards={self.backwards}, progress={self.progress})"
         )
+
+    @classmethod
+    def get_user_settings_keys(cls) -> list[str | tuple[str, type | UnionType]]:
+        """Do not override, set cls.user_settings_keys instead."""
+        result = []
+
+        for klass in cls.mro():
+            if user_settings_keys := getattr(klass, "user_settings_keys", []):
+                result.extend([key for key in user_settings_keys if key not in result])
+
+        return result
+
+    def apply_user_settings(self):
+        for key in self.get_user_settings_keys():
+            if isinstance(key, tuple):
+                key, type = key
+            else:
+                type = None
+
+            if key in self.user_settings:
+                value = self.user_settings[key]
+                if type is None or isinstance(value, type):
+                    setattr(self, key, value)
 
     def deleteLater(self):
         self.valueChanged.disconnect(self.on_value_changed)
@@ -83,6 +115,8 @@ class BaseTransition(TimeLine, LogMixin):
 
     def on_progress(self, progress: float, raw_value: float): ...
 
+    def on_start(self): ...
+
     def on_value_changed(self, value: float):
         start_value = self.get_start_value()
         delta = self.get_end_value() - start_value
@@ -93,6 +127,15 @@ class BaseTransition(TimeLine, LogMixin):
             self.on_progress(progress, value)
 
     def setup(self): ...
+
+    def set_user_settings(self, value: dict):
+        self.user_settings = value
+
+    def start(self):
+        self.apply_user_settings()
+        self.on_start()
+        self.on_value_changed(0 if self.role == "in" else 1)
+        super().start()
 
 
 class BaseEffectTransition[ET: QGraphicsEffect](BaseTransition):
@@ -123,6 +166,7 @@ class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphics
     effect_type = QGraphicsOpacityEffect
     ignore_backwards: bool = False
     softness: float = 0.1
+    user_settings_keys = [("softness", float | int)]
 
     @abstractmethod
     def create_gradient(self) -> BT: ...
@@ -133,7 +177,9 @@ class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphics
         return effect
 
     def get_bg_pos(self, progress: float) -> float:
-        return progress
+        if self.backwards and not self.ignore_backwards:
+            return progress + (self.softness / 2)
+        return progress - (self.softness / 2)
 
     def get_end_value(self) -> float:
         if self.backwards and not self.ignore_backwards:
@@ -146,9 +192,10 @@ class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphics
         return 0
 
     def get_transparent_pos(self, progress: float) -> float:
+        softness = max(self.softness, 0.0001)
         if self.backwards and not self.ignore_backwards:
-            return progress - self.softness
-        return progress + self.softness
+            return progress - (softness / 2)
+        return progress + (softness / 2)
 
     def on_progress(self, progress: float, raw_value: float):
         effect = self.get_effect()
@@ -163,9 +210,9 @@ class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphics
 
         effect.setOpacityMask(gradient)
 
-    def start(self):
+    def on_start(self):
         self.image_container.setBrush(Qt.GlobalColor.black)
-        super().start()
+        super().on_start()
 
     def update_gradient(self, gradient: BT, progress: float, transparent_pos: float, bg_pos: float): ...
 
@@ -181,6 +228,6 @@ class NoopTransition(BaseTransition): ...
 
 
 class HideTransition(BaseTransition):
-    def start(self):
+    def on_start(self):
         self.image_container.hide()
-        super().start()
+        super().on_start()
