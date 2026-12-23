@@ -26,6 +26,7 @@ class BaseSquaresTransition(BaseEffectTransition[QGraphicsOpacityEffect]):
     For any softness value, progress=1 still means all squares have opacity=1,
     and progress=0 means they have opacity=0.
     """
+
     controller: Controller
     effect_type = QGraphicsOpacityEffect
     softness: float = 0.5
