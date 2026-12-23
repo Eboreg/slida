@@ -102,9 +102,20 @@ A sample config file is included as `slida.sample.yaml`.
   * `softness` (int/float)
   * `width` (int)
 
+Example:
+
+```yaml
+transition_settings:
+  squares:
+    softness: 0.5
+    square_size: 20
+  spin:
+    turns: 10
+```
+
 #### `file_actions`
 
-Use this to add extra actions to the right-click context menu (on top of the default "Open in default viewer" and "Show in file manager"). Example:
+Use this to add extra actions to the right-click context menu (on top of the default actions, _Open in default viewer_ and _Show in file manager_). Example:
 
 ```yaml
 file_actions:

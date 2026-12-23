@@ -2,7 +2,6 @@ import argparse
 import logging
 from collections.abc import Callable, Iterable, Iterator
 from os import PathLike
-from types import UnionType
 from typing import Any, ClassVar, Literal, Self, TypeAliasType, cast, get_args, get_origin
 
 import yaml
@@ -10,12 +9,12 @@ import yaml
 from slida.mixins import LogMixin
 from slida.qt.transitions.pair import get_transition_pair_names
 from slida.reactive import _NOT_SET, _NOT_SET_TYPE, Reactive, watch
-from slida.types import AnimationStyle, AspectRatioStyle, FileOrder
+from slida.types import AnimationStyle, AspectRatioStyle, FileOrder, SettingType, Validator
 
 
 class ReactiveSetting[T](Reactive[T], LogMixin):
-    __default_validators: list[Callable[[T | _NOT_SET_TYPE], Any]]
-    __validators: list[Callable[[T | _NOT_SET_TYPE], Any]]
+    __default_validators: list[Validator[T]]
+    __validators: list[Validator[T]]
     arg_name: str | None
     attr_name: str | None = None
     choices: list[T] | None = None
@@ -25,7 +24,7 @@ class ReactiveSetting[T](Reactive[T], LogMixin):
     positional: bool
     required: bool
     short_arg_name: str | None
-    type: type[T] | UnionType | TypeAliasType
+    type: SettingType[T]
 
     def __init__(
         self,
@@ -38,8 +37,8 @@ class ReactiveSetting[T](Reactive[T], LogMixin):
         positional: bool = False,
         required: bool = False,
         short_arg_name: str | None = None,
-        type: type[T] | UnionType | TypeAliasType | None = None,
-        validators: list[Callable[[T | _NOT_SET_TYPE], Any]] | None = None,
+        type: SettingType[T] | None = None,
+        validators: list[Validator[T]] | None = None,
     ):
         super().__init__(default)
         self.__validators = validators or []
@@ -234,7 +233,7 @@ class ReactiveAspectRatioStyleSetting(ReactiveSetting[AspectRatioStyle]):
                     break
 
 
-def allow_not_set[T](validator: Callable[[T], Any]) -> Callable[[T | _NOT_SET_TYPE], None]:
+def allow_not_set[T](validator: Callable[[T], Any]) -> Validator[T]:
     def wrapper(value: T | _NOT_SET_TYPE) -> None:
         if value is not _NOT_SET:
             validator(cast(T, value))
@@ -242,7 +241,7 @@ def allow_not_set[T](validator: Callable[[T], Any]) -> Callable[[T | _NOT_SET_TY
     return wrapper
 
 
-def choice_validator[T](choices: list[T]) -> Callable[[T | _NOT_SET_TYPE], None]:
+def choice_validator[T](choices: list[T]) -> Validator[T]:
     @allow_not_set
     def validate(value: T) -> None:
         if isinstance(value, list):
@@ -253,18 +252,7 @@ def choice_validator[T](choices: list[T]) -> Callable[[T | _NOT_SET_TYPE], None]
     return validate
 
 
-def number_validator(min_value: float | None = None, max_value: float | None = None) -> Callable[[float], None]:
-    @allow_not_set
-    def validate(value: float) -> None:
-        if min_value is not None:
-            assert value >= min_value, f"{value} is lower than minimum ({min_value})"
-        if max_value is not None:
-            assert value <= max_value, f"{value} exceeds maximum ({max_value})"
-
-    return validate
-
-
-def type_validator(type: type | UnionType | TypeAliasType) -> Callable[[Any], None]:
+def type_validator[T](type: SettingType[T]) -> Callable[[Any], None]:
     @allow_not_set
     def validate(value: Any) -> None:
         if not isinstance(type, TypeAliasType):
