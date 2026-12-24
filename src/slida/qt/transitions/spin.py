@@ -11,6 +11,9 @@ class SpinSpinTransition(BaseTransition):
     turns: int = 5
     user_settings_keys = [("turns", int)]
 
+    def _str_rows(self) -> list[str]:
+        return super()._str_rows() + [f"turns={self.turns}"]
+
     def get_easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
         return QEasingCurve.Type.Linear
 

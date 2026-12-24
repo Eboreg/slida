@@ -22,8 +22,8 @@ $ slida --help
 usage: slida [-h] [--config CONFIG] [--version] [--interval INTERVAL]
              [--log-level {critical,fatal,error,warn,warning,info,debug}]
              [--smooth-transformation | --no-smooth-transformation] [--alt-direction | --no-alt-direction]
-             [--animation {pan,zoom,variable}] [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION]
-             [--transitions [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]]
+             [--animation {pan,zoom,variable,none}] [--max-zoom MAX_ZOOM] [--transition-duration TRANSITION_DURATION]
+             [--transitions [{blinds,blur,circle,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]]
              [--landscape | --portrait | --respect-frame] [--await-scan | --no-await-scan] [--exclude [EXCLUDE ...]]
              [--hidden | --no-hidden] [--order {name,created,modified,random,size}] [--recursive | --no-recursive]
              [--reverse | --no-reverse] [--symlinks | --no-symlinks]
@@ -42,16 +42,16 @@ options:
 
 Animations/transitions:
   --alt-direction, --no-alt-direction
-                        alternating zoom/pan direction (default: True)
-  --animation, -a {pan,zoom,variable}
-                        default: variable
-  --max-zoom MAX_ZOOM   default: 2.0
+                        alternate zoom/pan direction (default: True)
+  --animation, -a {pan,zoom,variable,none}
+                        while showing an image (default: variable)
+  --max-zoom MAX_ZOOM   max zoom factor relative to 'fit size' (default: 2.0)
   --transition-duration, -td TRANSITION_DURATION
-                        in milliseconds (default: 1000)
-  --transitions, -t [{blinds,blur,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]
-                        default: ['blinds', 'blur', 'clockface', 'dbar', 'ddoor', 'fade', 'flash', 'hbar', 'hdoor',
-                        'hflip', 'hslide', 'hwaterfall', 'plode', 'radial', 'size', 'spin', 'squares', 'vbar',
-                        'vdoor', 'vflip', 'vslide', 'vwaterfall']
+                        time for transitions between images, in milliseconds (default: 1000)
+  --transitions, -t [{blinds,blur,circle,clockface,dbar,ddoor,fade,flash,hbar,hdoor,hflip,hslide,hwaterfall,plode,radial,size,spin,squares,vbar,vdoor,vflip,vslide,vwaterfall} ...]
+                        transitions between images (default: ['blinds', 'blur', 'circle', 'clockface', 'dbar',
+                        'ddoor', 'fade', 'flash', 'hbar', 'hdoor', 'hflip', 'hslide', 'hwaterfall', 'plode', 'radial',
+                        'size', 'spin', 'squares', 'vbar', 'vdoor', 'vflip', 'vslide', 'vwaterfall'])
 
 Aspect ratio:
   --landscape, -l       only landscape-shaped images
@@ -76,6 +76,23 @@ Files:
                         include symlinked files & directories (default: True)
 ```
 
+## Keyboard shortcuts
+
+* `Right arrow`: Next image
+* `Left arrow`: Previous image
+* `Space`: Pause/unpause slideshow
+* `F11`: Toggle fullscreen
+* `Escape`: Exit from fullscreen
+
+## Animation
+
+While an image is showing, it may be animated in different ways. Below, _fit size_ refers to the largest size the image can have while still fitting completely inside the window, and _fill size_ refers to the smallest size it can have while filling the entire window.
+
+* `pan`: Render the image at _fill size_ or (_fit size_ * `max_zoom`), whichever is smaller, then pan it up/down or left/right.
+* `zoom`: Start at _fit size_ and zoom to _fit size_ * `max_zoom`.
+* `variable`: Automatically selects `pan` or `zoom` depending on the aspect ratios of the image and window.
+* `none`: Don't animate, just display the image at _fit size_.
+
 ## Configuration files
 
 A config YAML file will be looked for in the following locations, in order of priority:
@@ -98,7 +115,7 @@ A sample config file is included as [`slida.sample.yaml`](./slida.sample.yaml).
 
 `transition_settings` can be used to send arbitrary directives to the different transition types, and is only available via the config files. These are the transition settings available at the moment:
 
-* `hbar`/`vbar`/`clockface`/`hdoor`/`vdoor`/`plode`
+* `hbar`/`vbar`/`clockface`/`hdoor`/`vdoor`/`plode`/`circle`
   * `softness` (int/float)
 * `squares`/`hwaterfall`/`vwaterfall`
   * `softness` (int/float)
@@ -120,12 +137,12 @@ transition_settings:
     turns: 10
 ```
 
-#### `file_actions`
+#### `context_menu_actions`
 
-Use this to add extra actions to the right-click context menu (on top of the default actions, _Open in default viewer_ and _Show in file manager_). Example:
+Use this to add extra actions to the right-click context menu. The command will be executed with the path of the currently viewed image as its sole argument. Example:
 
 ```yaml
-file_actions:
+context_menu_actions:
   - label: "Open in GIMP"
     command: gimp
 ```

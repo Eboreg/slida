@@ -1,3 +1,4 @@
+import logging
 from abc import abstractmethod
 from types import UnionType
 from typing import TYPE_CHECKING, Literal
@@ -69,10 +70,17 @@ class BaseTransition(TimeLine, LogMixin):
         # self.on_value_changed(0 if self.role == "in" else 1)
 
     def __str__(self) -> str:
-        return (
-            f"{self.__class__.__name__}(start_value={self.get_start_value()}, end_value={self.get_end_value()}, "
-            f"role={self.role}, backwards={self.backwards}, progress={self.progress})"
-        )
+        rows = [f"    {r}," for r in self._str_rows()]
+        return f"{self.__class__.__name__}(\n" + "\n".join(rows) + "\n)"
+
+    def _str_rows(self) -> list[str]:
+        return [
+            f"start_value={self.get_start_value()}",
+            f"end_value={self.get_end_value()}",
+            f"backwards={self.backwards}",
+            f"role={self.role}",
+            f"user_settings={self.user_settings}",
+        ]
 
     @classmethod
     def get_user_settings_keys(cls) -> list[str | tuple[str, type | UnionType]]:
@@ -135,6 +143,7 @@ class BaseTransition(TimeLine, LogMixin):
         self.apply_user_settings()
         self.on_start()
         self.on_value_changed(0 if self.role == "in" else 1)
+        self.log(str(self), level=logging.DEBUG)
         super().start()
 
 
@@ -167,6 +176,9 @@ class BaseGradientEffectTransition[BT: QGradient](BaseEffectTransition[QGraphics
     ignore_backwards: bool = False
     softness: float = 0.1
     user_settings_keys = [("softness", float | int)]
+
+    def _str_rows(self) -> list[str]:
+        return super()._str_rows() + [f"softness={self.softness}"]
 
     @abstractmethod
     def create_gradient(self) -> BT: ...
@@ -224,10 +236,15 @@ class BaseOverlayTransition(BaseTransition):
         self.overlay = ImageOverlay(self.image_container)
 
 
-class NoopTransition(BaseTransition): ...
+class NoopTransition(BaseTransition):
+    def __str__(self) -> str:
+        return "NoopTransition()"
 
 
 class HideTransition(BaseTransition):
+    def __str__(self) -> str:
+        return "HideTransition()"
+
     def on_start(self):
         self.image_container.hide()
         super().on_start()

@@ -3,9 +3,10 @@ from collections.abc import Callable
 from functools import cached_property
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt
 
-from slida.controller import Controller
+from slida.config import Config
+from slida.mixins import LogMixin
 from slida.qt.utils import get_ratio, nice_easing_curve
 
 
@@ -16,29 +17,46 @@ if TYPE_CHECKING:
 
 
 @dataclasses.dataclass
-class BaseAnimation:
+class BaseAnimation(LogMixin):
+    """
+    Scales are relative to `fill_size`, which is the smallest size the image
+    can have while filling the entire scene.
+
+    `fit_rect` is the largest the image can be while fitting completely inside
+    the scene.
+
+    `fit_scale` = fit size / fill size.
+
+    `max_scale` = the largest the image will be allowed to get. Capped by
+    config.max_zoom or some subclass-local rule. config.max_zoom governs the
+    factor by which the image is allowed to zoom in _from fit size_; hence,
+    `max_scale` is by default `fit_scale * config.max_zoom`.
+    """
     image_size: QSizeF  # It's actually just the ratio that matters
     scene_rect: QRectF
 
     reverse: bool = False
 
+    config: Config = dataclasses.field(init=False)
     fill_size: QSizeF = dataclasses.field(init=False)
     fit_rect: QRectF = dataclasses.field(init=False)
-    fit_scale: float = dataclasses.field(init=False)  # fit_rect size relative to fill_size
-    max_scale: float = dataclasses.field(init=False)
+    fit_scale: float = dataclasses.field(init=False)
     horizontal: bool = dataclasses.field(init=False)
 
     def __post_init__(self):
+        self.config = Config.singleton()
+
         fit_size = self.image_size.scaled(self.scene_rect.size(), Qt.AspectRatioMode.KeepAspectRatio)
         self.fit_rect = QRectF(QPointF(), fit_size)
         self.fit_rect.moveCenter(self.scene_rect.center())
         self.fill_size = self.image_size.scaled(self.scene_rect.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding)
+
         if fill_width := self.fill_size.width():
             self.fit_scale = fit_size.width() / fill_width
         else:
             self.fit_scale = 1
+
         self.horizontal = get_ratio(self.image_size) > get_ratio(self.scene_rect)
-        self.max_scale = 1
 
     def __str__(self) -> str:
         rows = self._str_rows()
@@ -46,7 +64,7 @@ class BaseAnimation:
 
     def _str_rows(self) -> Iterator[str]:
         for attr in dir(self):
-            if attr.startswith("_"):
+            if attr.startswith("_") or attr == "config":
                 continue
             value = getattr(self, attr)
             if not isinstance(value, Callable):
@@ -63,6 +81,16 @@ class BaseAnimation:
     @cached_property
     def end_scale(self) -> float:
         return self._end_scale() if not self.reverse else self._start_scale()
+
+    @cached_property
+    def max_rect(self) -> QRectF:
+        rect = QRectF(QPointF(), self.fill_size * self.max_scale)
+        rect.moveCenter(self.scene_rect.center())
+        return rect
+
+    @cached_property
+    def max_scale(self) -> float:
+        return self.fit_scale * self.config.max_zoom()
 
     @property
     def pixmap_device_pixel_ratio(self) -> float:
@@ -105,15 +133,6 @@ class BaseAnimation:
 
 @dataclasses.dataclass
 class ZoomAnimation(BaseAnimation):
-    max_rect: QRectF = dataclasses.field(init=False)
-
-    def __post_init__(self):
-        super().__post_init__()
-        controller = Controller.singleton()
-        max_scale = self.max_scale = (controller.config.max_zoom() - 1) + self.fit_scale
-        max_rect = self.max_rect = QRectF(QPointF(), self.fill_size * max_scale)
-        max_rect.moveCenter(self.scene_rect.center())
-
     @property
     def easing_curve(self) -> QEasingCurve | QEasingCurve.Type:
         return QEasingCurve.Type.OutQuad if self.reverse else QEasingCurve.Type.InQuad
@@ -138,19 +157,37 @@ class ZoomAnimation(BaseAnimation):
 
 
 @dataclasses.dataclass
-class PanAnimation(BaseAnimation):
-    max_rect: QRectF = dataclasses.field(init=False)
+class NoAnimation(BaseAnimation):
+    @property
+    def pixmap_device_pixel_ratio(self) -> float:
+        return self.fit_scale
 
-    def __post_init__(self):
-        super().__post_init__()
-        max_scale = self.max_scale = min(1, self.fit_scale + 0.3)
-        self.max_rect = QRectF(QPointF(), self.fill_size * max_scale)
-        self.max_rect.moveCenter(self.scene_rect.center())
+    @cached_property
+    def pixmap_size(self) -> QSize:
+        return self.fit_rect.size().toSize()
+
+    def scale(self, progress: float) -> float:
+        return self.fit_scale
+
+    def _end_pos(self) -> QPointF:
+        return self._start_pos()
+
+    def _start_pos(self) -> QPointF:
+        return self.fit_rect.topLeft()
+
+
+@dataclasses.dataclass
+class PanAnimation(BaseAnimation):
+    @cached_property
+    def max_scale(self) -> float:
+        # Zoom in at most so much that the image fits exactly in one of the
+        # dimensions (which is what scale=1 means here).
+        return min(1, self.fit_scale * self.config.max_zoom())
 
     def _end_pos(self) -> QPointF:
         if self.horizontal:
-            return QPointF(-self.max_rect.width() + self.scene_rect.width(), self.max_rect.top())
-        return QPointF(self.max_rect.left(), -self.max_rect.height() + self.scene_rect.height())
+            return QPointF(self.scene_rect.width() - self.max_rect.width(), self.max_rect.top())
+        return QPointF(self.max_rect.left(), self.scene_rect.height() - self.max_rect.height())
 
     def _end_scale(self) -> float:
         return self.max_scale

@@ -1,4 +1,5 @@
 import logging
+import random
 from typing import TYPE_CHECKING
 
 import shiboken6
@@ -9,7 +10,7 @@ from slida.controller import Controller
 from slida.debug import add_live_object, remove_live_object
 from slida.mixins import LogMixin
 from slida.qt.image_container import ImageContainer
-from slida.qt.transitions.pair import BaseTransitionPair, get_random_transition_pair_class
+from slida.qt.transitions.pair import BaseTransitionPair, get_transition_pair_classes
 
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ class ImageFrame(QGraphicsView, LogMixin):
 
     def __get_transition_pair_class(self) -> type[BaseTransitionPair] | None:
         if names := self.__controller.config.transitions():
-            return get_random_transition_pair_class(names)
+            return random.choice(get_transition_pair_classes(names))
         return None
 
     def __on_destroyed(self):
@@ -80,7 +81,7 @@ class ImageFrame(QGraphicsView, LogMixin):
 
         self.log(
             f"__on_current_image_changed: {image.path}, new image_container {id(self.__image_container)}, "
-            f"size {image.size}, transition_pair={self.__transition_pair}",
+            f"size {image.size}",
             level=logging.DEBUG,
         )
         self.scene().addItem(self.__image_container)

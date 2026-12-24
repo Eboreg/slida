@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QGraphicsPixmapItem
 from slida.controller import Controller
 from slida.debug import add_live_object, remove_live_object
 from slida.mixins import LogMixin
-from slida.qt.animation import PanAnimation, ZoomAnimation
+from slida.qt.animation import NoAnimation, PanAnimation, ZoomAnimation
 from slida.qt.timeline import TimeLine
 from slida.qt.utils import get_ratio, nice_easing_curve
 
@@ -74,14 +74,15 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
         self.image_file.deleteLater()
         remove_live_object(self)
 
-    def __get_animation_style(self, scene_rect: QRectF, image_size: QSizeF) -> Literal["pan", "zoom"]:
+    def __get_animation_style(self, scene_rect: QRectF, image_size: QSizeF) -> Literal["pan", "zoom", "none"]:
         animation_style = self.__controller.config.animation()
-        if animation_style in ("pan", "zoom"):
-            return animation_style
-        if abs(get_ratio(image_size) - get_ratio(scene_rect)) >= 2 / 3:
-            return "pan"
-        else:
+
+        if animation_style == "variable":
+            if abs(get_ratio(image_size) - get_ratio(scene_rect)) >= 2 / 3:
+                return "pan"
             return "zoom"
+
+        return animation_style
 
     def __on_advance_animation_state_changed(self, new_state: QAbstractAnimation.State):
         if self.timeline and self.timeline.is_valid:
@@ -124,6 +125,8 @@ class ImageItem(QGraphicsPixmapItem, LogMixin):
                 Animation = PanAnimation
             case "zoom":
                 Animation = ZoomAnimation
+            case "none":
+                Animation = NoAnimation
 
         animation = self.__animation
 

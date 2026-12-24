@@ -5,7 +5,7 @@ from typing import Any, Literal, TypeAliasType
 from slida.reactive import _NOT_SET_TYPE
 
 
-type AnimationStyle = Literal["pan", "zoom", "variable"]
+type AnimationStyle = Literal["pan", "zoom", "variable", "none"]
 type AspectRatioStyle = Literal["any", "landscape", "portrait", "respect_frame"]
 type FileOrder = Literal["name", "created", "modified", "random", "size"]
 type SettingType[T] = type[T] | UnionType | TypeAliasType

@@ -12,6 +12,9 @@ class RadialTransition(BaseGradientEffectTransition):
     width: int = 50
     user_settings_keys = [("width", int)]
 
+    def _str_rows(self) -> list[str]:
+        return super()._str_rows() + [f"offset={self.offset}", f"width={self.width}"]
+
     def create_gradient(self) -> QGradient:
         rect = self.image_container.boundingRect()
         center = QPointF(rect.width() * self.offset[0], rect.height() * self.offset[1])

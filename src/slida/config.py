@@ -252,6 +252,17 @@ def choice_validator[T](choices: list[T]) -> Validator[T]:
     return validate
 
 
+def number_validator(min_value: float | None = None, max_value: float | None = None) -> Validator[float]:
+    @allow_not_set
+    def validate(value: float) -> None:
+        if min_value is not None:
+            assert value >= min_value, f"{value} is lower than minimum ({min_value})"
+        if max_value is not None:
+            assert value <= max_value, f"{value} exceeds maximum ({max_value})"
+
+    return validate
+
+
 def type_validator[T](type: SettingType[T]) -> Callable[[Any], None]:
     @allow_not_set
     def validate(value: Any) -> None:
@@ -276,41 +287,8 @@ def validate_non_empty_list(value: list) -> None:
 class Config(LogMixin):
     __instance: ClassVar[Config | None] = None
 
-    alt_direction = ReactiveBoolSetting(
-        True,
-        help="alternating zoom/pan direction",
-        group="Animations/transitions",
-    )
-    animation = ReactiveSetting(
-        "variable",
-        type=AnimationStyle,
-        short_arg_name="a",
-        group="Animations/transitions",
-    )
     aspect_ratio_style = ReactiveAspectRatioStyleSetting("any", group="Aspect ratio")
-    await_scan = ReactiveBoolSetting(
-        False,
-        help="don't start slideshow until all files have been scanned",
-        group="Files",
-    )
-    exclude = ReactiveSetting[list[str]](
-        list,
-        type=list,
-        short_arg_name="e",
-        group="Files",
-        help="files/directories to exclude",
-    )
-    file_actions = ReactiveSetting[list](list, type=list, no_argparse=True)
-    hidden = ReactiveBoolSetting(False, help="include hidden files and directories", group="Files")
-    include = ReactiveSetting[list[str]](
-        list,
-        type=list,
-        positional=True,
-        required=True,
-        group="Files",
-        validators=[validate_non_empty_list],
-        help="files/directories to include",
-    )
+    context_menu_actions = ReactiveSetting[list](list, type=list, no_argparse=True)
     interval = ReactiveSetting[int](
         10_000,
         type=int,
@@ -323,17 +301,61 @@ class Config(LogMixin):
         short_arg_name="ll",
         choices=[v.lower() for v in logging.getLevelNamesMapping() if v != "NOTSET"],
     )
-    max_zoom = ReactiveSetting(2.0, type=float | int, group="Animations/transitions")
+    smooth_transformation = ReactiveBoolSetting(False, help="costs some extra CPU, but maybe it looks nicer?")
+
+    # Files
+    await_scan = ReactiveBoolSetting(
+        False,
+        help="don't start slideshow until all files have been scanned",
+        group="Files",
+    )
+    exclude = ReactiveSetting[list[str]](
+        list,
+        type=list,
+        short_arg_name="e",
+        group="Files",
+        help="files/directories to exclude",
+    )
+    hidden = ReactiveBoolSetting(False, help="include hidden files and directories", group="Files")
+    include = ReactiveSetting[list[str]](
+        list,
+        type=list,
+        positional=True,
+        required=True,
+        group="Files",
+        validators=[validate_non_empty_list],
+        help="files/directories to include",
+    )
     order = ReactiveSetting("random", type=FileOrder, short_arg_name="o", group="Files")
     recursive = ReactiveBoolSetting(True, help="go into subdirectories", group="Files")
     reverse = ReactiveBoolSetting(False, help="reverse order", group="Files")
-    smooth_transformation = ReactiveBoolSetting(False, help="costs some extra CPU, but maybe it looks nicer?")
     symlinks = ReactiveBoolSetting(True, help="include symlinked files & directories", group="Files")
+
+    # Animations/transitions
+    alt_direction = ReactiveBoolSetting(
+        True,
+        help="alternate zoom/pan direction",
+        group="Animations/transitions",
+    )
+    animation = ReactiveSetting[AnimationStyle](
+        "variable",
+        type=AnimationStyle,
+        short_arg_name="a",
+        group="Animations/transitions",
+        help="while showing an image",
+    )
+    max_zoom = ReactiveSetting(
+        2.0,
+        type=float | int,
+        group="Animations/transitions",
+        validators=[number_validator(min_value=1)],
+        help="max zoom factor relative to 'fit size'",
+    )
     transition_duration = ReactiveSetting(
         1_000,
         type=int,
         short_arg_name="td",
-        help="in milliseconds",
+        help="time for transitions between images, in milliseconds",
         group="Animations/transitions",
     )
     transition_settings = ReactiveSetting[dict](dict, type=dict, no_argparse=True)
@@ -343,6 +365,7 @@ class Config(LogMixin):
         short_arg_name="t",
         choices=get_transition_pair_names(),
         group="Animations/transitions",
+        help="transitions between images",
     )
 
     @property

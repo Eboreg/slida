@@ -7,6 +7,14 @@ class BaseComboTransition(BaseTransition):
     child_classes: ClassVar[list[type[BaseTransition]]]
     child_transitions: list[BaseTransition]
 
+    def __str__(self) -> str:
+        rows = [f"{self.__class__.__name__}(child_transitions=["]
+        for child in self.child_transitions:
+            child_str = "\n".join([f"    {row}" for row in str(child).split("\n")])
+            rows.append(f"  {child_str},")
+        rows.append("])")
+        return "\n".join(rows)
+
     def deleteLater(self):
         super().deleteLater()
         for child in self.child_transitions:

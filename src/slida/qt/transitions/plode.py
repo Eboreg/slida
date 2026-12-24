@@ -13,6 +13,9 @@ class PlodeTransition(BaseGradientEffectTransition[QRadialGradient]):
     softness = 0.05
     ignore_backwards = True
 
+    def _str_rows(self) -> list[str]:
+        return super()._str_rows() + [f"corner_radius={self.corner_radius}"]
+
     def create_gradient(self) -> QRadialGradient:
         rect = self.image_container.boundingRect()
         return QRadialGradient(rect.center(), self.corner_radius)

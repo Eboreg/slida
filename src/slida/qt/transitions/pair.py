@@ -1,4 +1,3 @@
-import random
 from typing import TYPE_CHECKING, ClassVar
 
 from PySide6.QtCore import QObject
@@ -9,6 +8,7 @@ from slida.qt.transitions import (
     BaseTransition,
     BlindsTransition,
     BlurTransition,
+    CircleTransition,
     ClockfaceTransition,
     DiagonalBarTransition,
     DiagonalDoorTransition,
@@ -185,6 +185,10 @@ def construct_pair(
     )
 
 
+def construct_pair_with_noop(name: str, ttype: type[BaseTransition]):
+    return construct_pair(ParallelTransitionPair, name, ttype, NoopTransition)
+
+
 def construct_parallel_pair(name: str, ttype_in: type[BaseTransition], ttype_out: type[BaseTransition] | None = None):
     return construct_pair(ParallelTransitionPair, name, ttype_in, ttype_out or ttype_in)
 
@@ -196,32 +200,37 @@ def construct_sequential_pair(name: str, ttype: type[BaseTransition]):
 TRANSITION_PAIR_CLASSES: set[type[BaseTransitionPair]] = set()
 
 for args in [
-    ("fade", FadeTransition),
     ("blur", BlurTransition),
+    ("fade", FadeTransition),
+    ("flash", FlashTransition, HideTransition),
     ("hslide", HorizontalSlideTransition),
     ("vslide", VerticalSlideTransition),
-    ("blinds", BlindsTransition, NoopTransition),
-    ("clockface", ClockfaceTransition, NoopTransition),
-    ("radial", RadialTransition, NoopTransition),
-    ("flash", FlashTransition, HideTransition),
-    ("squares", RandomSquaresTransition, NoopTransition),
-    ("spin", SpinTransition, NoopTransition),
-    ("hbar", HorizontalBarTransition, NoopTransition),
-    ("vbar", VerticalBarTransition, NoopTransition),
-    ("dbar", DiagonalBarTransition, NoopTransition),
-    ("hdoor", HorizontalDoorTransition, NoopTransition),
-    ("vdoor", VerticalDoorTransition, NoopTransition),
-    ("hwaterfall", HorizontalWaterfallTransition, NoopTransition),
-    ("vwaterfall", VerticalWaterfallTransition, NoopTransition),
-    ("ddoor", DiagonalDoorTransition, NoopTransition),
 ]:
     TRANSITION_PAIR_CLASSES.add(construct_parallel_pair(*args))
 
 for args in [
+    ("blinds", BlindsTransition),
+    ("circle", CircleTransition),
+    ("clockface", ClockfaceTransition),
+    ("dbar", DiagonalBarTransition),
+    ("ddoor", DiagonalDoorTransition),
+    ("hbar", HorizontalBarTransition),
+    ("hdoor", HorizontalDoorTransition),
+    ("hwaterfall", HorizontalWaterfallTransition),
+    ("radial", RadialTransition),
+    ("spin", SpinTransition),
+    ("squares", RandomSquaresTransition),
+    ("vbar", VerticalBarTransition),
+    ("vdoor", VerticalDoorTransition),
+    ("vwaterfall", VerticalWaterfallTransition),
+]:
+    TRANSITION_PAIR_CLASSES.add(construct_pair_with_noop(*args))
+
+for args in [
     ("hflip", HorizontalFlipTransition),
-    ("vflip", VerticalFlipTransition),
     ("plode", PlodeTransition),
     ("size", SizeTransition),
+    ("vflip", VerticalFlipTransition),
 ]:
     TRANSITION_PAIR_CLASSES.add(construct_sequential_pair(*args))
 
@@ -231,11 +240,10 @@ for pair in TRANSITION_PAIR_CLASSES:
     )
 
 
-def get_random_transition_pair_class(names: list[str] | None = None) -> type[BaseTransitionPair]:
-    classes = []
+def get_transition_pair_classes(names: list[str] | None = None) -> list[type[BaseTransitionPair]]:
     if names:
-        classes = [p for p in TRANSITION_PAIR_CLASSES if p.name in names]
-    return random.choice(classes or list(TRANSITION_PAIR_CLASSES))
+        return [p for p in TRANSITION_PAIR_CLASSES if p.name in names]
+    return list(TRANSITION_PAIR_CLASSES)
 
 
 def get_transition_pair_names() -> list[str]:

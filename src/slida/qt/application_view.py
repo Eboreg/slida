@@ -80,7 +80,7 @@ class ApplicationView(QMainWindow, LogMixin):
         viewer_action.triggered.connect(lambda _, p=path: webbrowser.open(p))
         fm_action = menu.addAction("Show in file manager")
         fm_action.triggered.connect(lambda _, p=path: show_in_file_manager(p))
-        self.__add_user_file_actions(menu, path)
+        self.__add_custom_menu_actions(menu, path)
 
         menu.aboutToHide.connect(on_hide)
         menu.exec(event.globalPos())
@@ -136,12 +136,13 @@ class ApplicationView(QMainWindow, LogMixin):
     def toggle_fullscreen(self):
         self.setWindowState(self.windowState() ^ Qt.WindowState.WindowFullScreen)
 
-    def __add_user_file_actions(self, menu: QMenu, path: str):
+    def __add_custom_menu_actions(self, menu: QMenu, path: str):
         def add_action(label: str, command: str):
+            command, *args = command.split(" ")
             action = menu.addAction(label)
-            action.triggered.connect(lambda _, p=path: self.__open_ext(command, p))
+            action.triggered.connect(lambda _, p=path: self.__open_ext(command, *args, p))
 
-        for file_action in self.__controller.config.file_actions():
+        for file_action in self.__controller.config.context_menu_actions():
             if isinstance(file_action, dict):
                 label = file_action.get("label")
                 command = file_action.get("command")

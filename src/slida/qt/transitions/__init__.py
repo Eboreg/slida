@@ -2,6 +2,7 @@ from .bar import DiagonalBarTransition, HorizontalBarTransition, VerticalBarTran
 from .base import BaseTransition, HideTransition, NoopTransition
 from .blinds import BlindsTransition
 from .blur import BlurTransition
+from .circle import CircleTransition
 from .clockface import ClockfaceTransition
 from .door import DiagonalDoorTransition, HorizontalDoorTransition, VerticalDoorTransition
 from .fade import FadeTransition
@@ -20,6 +21,7 @@ __all__ = [
     "BaseTransition",
     "BlindsTransition",
     "BlurTransition",
+    "CircleTransition",
     "ClockfaceTransition",
     "DiagonalBarTransition",
     "DiagonalDoorTransition",

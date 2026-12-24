@@ -34,6 +34,9 @@ class BaseSquaresTransition(BaseEffectTransition[QGraphicsOpacityEffect]):
     squares: list[tuple[QPixmap, QPoint]]
     user_settings_keys = [("softness", float | int), ("square_size", int)]
 
+    def _str_rows(self) -> list[str]:
+        return super()._str_rows() + [f"softness={self.softness}", f"square_size={self.square_size}"]
+
     def create_effect(self) -> QGraphicsOpacityEffect:
         effect = super().create_effect()
         effect.setOpacity(1)
